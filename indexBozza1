@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(135deg, #fbcfe8 0%, #c7d2fe 50%, #bae6fd 100%);
+      transition: box-shadow 0.4s ease, background 0.6s ease, color 0.4s ease;
+    }
+
+    /* SFONDI PASTELLO PIU' NITIDI PER SCHERMI LCD DATATI */
+    body.meteo-sereno {
+      background: linear-gradient(135deg, #fde68a 0%, #fbcfe8 50%, #c7d2fe 100%);
+    }
+    body.meteo-nuvoloso {
+      background: linear-gradient(135deg, #c7d2fe 0%, #ddd6fe 50%, #a7f3d0 100%);
+    }
+    body.meteo-pioggia {
+      background: linear-gradient(135deg, #93c5fd 0%, #bae6fd 50%, #cbd5e1 100%);
+    }
+
+    /* MODALITA' NOTTE AUTOMATICA (22:30 - 07:00) */
+    body.modalita-notte {
+      background: linear-gradient(145deg, #090d16 0%, #111827 55%, #172033 100%);
+      color: #e2e8f0;
+    }
+    body.modalita-notte .btn-mini-sync {
+      color: #94a3b8;
+    }
+    body.modalita-notte .meteo-gradi-clean,
+    body.modalita-notte #ora {
+      color: #f1f5f9;
+    }
+    body.modalita-notte .meteo-stato-clean,
+    body.modalita-notte #data {
+      color: #94a3b8;
+    }
+    body.modalita-notte #barra-bassa {
+      background: rgba(15, 23, 42, 0.85);
+      border-top-color: rgba(51, 65, 85, 0.7);
+    }
+    body.modalita-notte .pill-turni-sospesi {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.4);
+      color: #fcd34d;
+    }
+
+    body.alone-aggiornamento {
+      box-shadow: inset 0 0 0 6px #4f46e5, inset 0 0 42px rgba(79, 70, 229, 0.48);
+    }
+
+    #banner-aggiornamento-top {
+      display: none;
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(120deg, #4f46e5 0%, #0284c7 100%);
+      color: #ffffff;
+      padding: 10px 24px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      z-index: 70;
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.35);
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .puntini-anim span {
+      display: inline-block;
+      animation: saltoPuntini 1.2s infinite;
+    }
+    .puntini-anim span:nth-child(2) { animation-delay: 0.2s; }
+    .puntini-anim span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes saltoPuntini {
+      0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-3px); }
+    }
+
+    /* SCHERMATA PRINCIPALE CENTRATA */
+    #home {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 28px 10px 28px;
+      min-height: 0;
+    }
+
+    /* TUTTO A SINISTRA ACCANTO AL TASTO FULLSCREEN */
+    .top-mini-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding-left: 34px;
+      min-height: 28px;
+      flex-shrink: 0;
+    }
+
+    .btn-mini-sync {
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 5px 10px;
+      margin: 0 8px 0 0;
+      color: #1e293b;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .btn-mini-sync svg {
+      margin-right: 6px;
+    }
+
+    .badge-notte {
+      display: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(71, 85, 105, 0.6);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    body.modalita-notte .badge-notte {
+      display: inline-block;
+    }
+
+    .centro-orologio {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      min-height: 0;
+    }
+
+    .meteo-sopra-ora {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .meteo-ico-clean {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 12px;
+      color: #d97706;
+    }
+    .meteo-ico-clean.nuvola  { color: #0284c7; }
+    .meteo-ico-clean.pioggia { color: #2563eb; }
+
+    .meteo-gradi-clean {
+      font-size: 36px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.5px;
+      margin-right: 10px;
+    }
+
+    .meteo-stato-clean {
+      font-size: 22px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    #ora {
+      font-size: 152px;
+      font-weight: 800;
+      line-height: 0.92;
+      letter-spacing: -5px;
+      color: #0f172a;
+    }
+
+    #data {
+      font-size: 26px;
+      color: #334155;
+      margin-top: 14px;
+      text-transform: capitalize;
+      font-weight: 700;
+    }
+
+    .riga-pill-home {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    .pill-turni-sospesi {
+      display: none;
+      margin: 4px 6px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      background: rgba(254, 243, 199, 0.95);
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      cursor: pointer;
+    }
+
+    #batteria-alert {
+      display: none;
+      margin: 4px 6px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .batt-bassa { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .batt-alta  { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+
+    /* BARRA PULSANTI IN BASSO EQUILIBRATA */
+    #barra-bassa {
+      display: flex;
+      justify-content: center;
+      padding: 12px 26px 16px 26px;
+      background: rgba(255, 255, 255, 0.55);
+      border-top: 1px solid rgba(148, 163, 184, 0.45);
+    }
+
+    .wrap-btns-bassi {
+      display: flex;
+      width: 100%;
+      max-width: 760px;
+    }
+
+    .btn-main {
+      flex: 1;
+      padding: 15px 20px;
+      font-size: 20px;
+      font-weight: 800;
+      border: none;
+      border-radius: 18px;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+    }
+    .btn-main svg {
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+
+    button:active { opacity: 0.88; transform: scale(0.99); }
+    #btn-pulizie {
+      background: linear-gradient(135deg, #0d9488 0%, #059669 100%);
+      margin-right: 16px;
+    }
+    #btn-spesa {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    }
+
+    /* MINI DASHBOARD SISTEMA DIETRO L'OROLOGIO */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 45;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px solid #e2e8f0;
+      border-radius: 24px;
+      padding: 20px 22px;
+      max-width: 540px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      text-align: center;
+      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.22);
+    }
+
+    .dash-sistema-box {
+      background: linear-gradient(145deg, #f8fafc 0%, #eef2ff 100%);
+      border-color: #c7d2fe;
+    }
+
+    .dash-grid-stat {
+      display: flex;
+      flex-wrap: wrap;
+      margin: 12px -4px 14px -4px;
+      text-align: left;
+    }
+
+    .stat-pill-box {
+      width: calc(50% - 8px);
+      margin: 0 4px 8px 4px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .stat-label { font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+    .stat-val   { font-size: 17px; font-weight: 800; color: #0f172a; margin-top: 3px; }
+
+    /* PANNELLI INTERATTIVI */
+    .pannello {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #fbcfe8 0%, #c7d2fe 52%, #bae6fd 100%);
+      color: #0f172a;
+      padding: 14px 20px 18px 20px;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    .header-pan {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(100, 116, 139, 0.35);
+      flex-shrink: 0;
+    }
+
+    .header-sx {
+      display: flex;
+      align-items: center;
+    }
+
+    .header-pan h2 {
+      margin: 0;
+      font-size: 24px;
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .header-dx-btns {
+      display: flex;
+      align-items: center;
+    }
+    .header-dx-btns button { margin-left: 8px; }
+
+    .btn-indietro {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      padding: 9px 15px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-right: 12px;
+    }
+
+    .btn-cronologia {
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      padding: 9px 15px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-chiudi {
+      background: rgba(255, 255, 255, 0.92);
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* GRIGLIA 3 TURNI PULIZIE */
+    .griglia-tre-turni {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      min-height: 0;
+    }
+
+    .card-turno {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 24px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      margin-right: 16px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+    }
+    .card-turno:last-child { margin-right: 0; }
+
+    .card-turno.turno-bagno {
+      background: linear-gradient(145deg, #e0f2fe 0%, #dcfce7 100%);
+      border-color: #bae6fd;
+    }
+    .card-turno.turno-cucina {
+      background: linear-gradient(145deg, #ffedd5 0%, #ffe4e6 100%);
+      border-color: #fed7aa;
+    }
+    .card-turno.turno-altro {
+      background: linear-gradient(145deg, #f3e8ff 0%, #e0e7ff 100%);
+      border-color: #e9d5ff;
+    }
+
+    .turno-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .turno-titolo { font-size: 25px; font-weight: 800; color: #0f172a; line-height: 1.15; padding-right: 8px; }
+    .pill-stato { padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 800; white-space: nowrap; }
+    .pill-fatto  { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .pill-attesa { background: #fef3c7; color: #b45309; border: 1px solid #fde047; }
+
+    .assegnato-box {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+    .assegnato-label { font-size: 13px; font-weight: 800; color: #64748b; letter-spacing: 0.4px; }
+    .assegnato-nome { font-size: 36px; font-weight: 800; color: #0f172a; margin-top: 4px; letter-spacing: -0.6px; }
+
+    .dettagli-mezzo { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 12px 0; }
+    .riga-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 17px;
+      color: #334155;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+    .riga-meta strong { color: #0f172a; font-weight: 800; }
+    .nota-convalida {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 16px;
+      color: #1e293b;
+      font-weight: 700;
+    }
+
+    .az-rapida-box {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 12px;
+    }
+    .az-rapida-titolo { font-size: 17px; font-weight: 800; color: #0f172a; text-align: center; margin-bottom: 10px; }
+    .az-rapida-btns { display: flex; flex-wrap: wrap; margin: 0 -4px; }
+    .btn-mini-ok { flex: 1; min-width: 80px; background: #16a34a; color: #fff; border: none; padding: 13px 10px; border-radius: 12px; font-size: 18px; font-weight: 800; cursor: pointer; margin: 0 4px 4px 4px; }
+    .btn-mini-alt { flex: 1; min-width: 80px; background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; padding: 13px 10px; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; margin: 0 4px 4px 4px; }
+    .btn-mini-annulla { width: 100%; background: transparent; color: #64748b; border: none; padding: 6px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 3px; }
+
+    .btn-fatto {
+      width: 100%;
+      color: #ffffff;
+      border: none;
+      padding: 16px 18px;
+      border-radius: 16px;
+      font-size: 19px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+    }
+    .turno-bagno  .btn-fatto { background: linear-gradient(135deg, #0284c7 0%, #0d9488 100%); }
+    .turno-cucina .btn-fatto { background: linear-gradient(135deg, #ea580c 0%, #e11d48 100%); }
+    .turno-altro  .btn-fatto { background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); }
+
+    .btn-fatto.gia-fatto {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      box-shadow: none;
+    }
+
+    /* SEZIONE SPESA */
+    .corpo-spesa {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      padding-right: 2px;
+      padding-bottom: 14px;
+    }
+
+    .riga-cat-cucina,
+    .riga-cat-bagno,
+    .riga-cat-altro {
+      border-radius: 20px;
+      padding: 12px 12px 4px 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+    }
+
+    .riga-cat-cucina {
+      background: linear-gradient(120deg, #ffedd5 0%, #ffe4e6 100%);
+      border: 1px solid #fed7aa;
+    }
+
+    .riga-cat-bagno {
+      background: linear-gradient(120deg, #e0f2fe 0%, #dcfce7 100%);
+      border: 1px solid #bae6fd;
+    }
+
+    .riga-cat-altro {
+      background: linear-gradient(120deg, #f3e8ff 0%, #e0e7ff 100%);
+      border: 1px solid #e9d5ff;
+      margin-bottom: 0;
+    }
+
+    .sezione-label {
+      display: flex;
+      align-items: center;
+      font-size: 17px;
+      font-weight: 800;
+      color: #1e293b;
+      margin: 0 4px 10px 4px;
+    }
+    .sezione-label span:first-child { margin-right: 8px; display: inline-flex; }
+
+    .griglia-wrap-prodotti {
+      display: flex;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .card-prod-quadrata {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 18px;
+      padding: 12px 14px;
+      color: #0f172a;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      width: calc(25% - 8px);
+      margin: 0 4px 8px 4px;
+      min-height: 122px;
+      text-align: left;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-top-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge-top {
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .icona-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: #f1f5f9;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .icona-cucina { background: #ffedd5; color: #c2410c; }
+    .icona-bagno  { background: #e0f2fe; color: #0369a1; }
+    .icona-altro  { background: #f3e8ff; color: #6d28d9; }
+
+    .icona-box-grande {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-right: 12px;
+    }
+
+    .prod-testi { width: 100%; min-width: 0; margin-top: 8px; }
+    .prod-nome { font-size: 17px; font-weight: 800; color: #0f172a; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prod-sub  { font-size: 13px; color: #475569; margin-top: 4px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prod-meta { font-size: 12px; color: #64748b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* MODAL PRODOTTO */
+    .modal-box.tema-cucina {
+      background: linear-gradient(145deg, #fff7ed 0%, #fff1f2 100%);
+      border-color: #fdba74;
+    }
+
+    .modal-box.tema-bagno {
+      background: linear-gradient(145deg, #f0f9ff 0%, #ecfdf5 100%);
+      border-color: #7dd3fc;
+    }
+
+    .modal-box.tema-altro {
+      background: linear-gradient(145deg, #faf5ff 0%, #eef2ff 100%);
+      border-color: #d8b4fe;
+    }
+
+    .modal-head-prod { display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+    .modal-titolo { font-size: 22px; font-weight: 800; color: #0f172a; margin: 0; }
+
+    .storico-box {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .storico-titolo {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+
+    .riga-storico {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      color: #1e293b;
+      padding: 6px 0;
+      border-bottom: 1px solid #edf2f7;
+    }
+
+    .riga-storico:last-child { border-bottom: none; }
+
+    .domanda-chi {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 10px;
+    }
+
+    .griglia-quattro-nomi {
+      display: flex;
+      flex-wrap: wrap;
+      margin: 0 -4px 14px -4px;
+    }
+
+    .btn-nome-4 {
+      flex: 1;
+      min-width: 110px;
+      padding: 13px 8px;
+      font-size: 18px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.9);
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      cursor: pointer;
+      margin: 0 4px 4px 4px;
+    }
+
+    .tema-cucina .btn-nome-4.attivo {
+      background: linear-gradient(135deg, #f97316 0%, #e11d48 100%);
+      color: #ffffff;
+      border-color: #ea580c;
+    }
+    .tema-bagno .btn-nome-4.attivo {
+      background: linear-gradient(135deg, #0284c7 0%, #059669 100%);
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+    .tema-altro .btn-nome-4.attivo {
+      background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+      color: #ffffff;
+      border-color: #6d28d9;
+    }
+
+    .btn-ok-conferma {
+      width: 100%;
+      padding: 15px 18px;
+      font-size: 20px;
+      font-weight: 800;
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+      display: block;
+      text-decoration: none;
+      text-align: center;
+    }
+    .tema-cucina .btn-ok-conferma { background: linear-gradient(135deg, #ea580c 0%, #e11d48 100%); }
+    .tema-bagno  .btn-ok-conferma { background: linear-gradient(135deg, #0284c7 0%, #0d9488 100%); }
+    .tema-altro  .btn-ok-conferma { background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); }
+
+    .btn-annulla-mod {
+      margin-top: 10px;
+      background: transparent;
+      color: #475569;
+      border: none;
+      font-size: 16px;
+      font-weight: 600;
+      text-decoration: underline;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+
+    /* SEZIONE CRONOLOGIA */
+    .corpo-cronologia {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      min-height: 0;
+    }
+
+    .col-crono {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      margin-right: 16px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+    .col-crono:last-child { margin-right: 0; }
+
+    .col-crono h3 {
+      margin: 0 0 10px 0;
+      font-size: 19px;
+      font-weight: 800;
+      color: #0f172a;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .lista-crono-scroll {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    /* TOAST */
+    #toast {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 13px 26px;
+      border-radius: 999px;
+      font-size: 18px;
+      font-weight: 700;
+      z-index: 60;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+    }
+  </style>
+</head>
+<body onclick="resetTimer()">
+
+  <!-- BANNER IN ALTO CLICCABILE CON 3 PUNTINI ANIMATI -->
+  <a id="banner-aggiornamento-top" target="_top" href="https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec">
+    <span id="testo-banner-agg">Aggiornamento pagina</span><span class="puntini-anim"><span>.</span><span>.</span><span>.</span></span>
+  </a>
+
+  <!-- SCHERMATA PRINCIPALE PULITA E CENTRATA -->
+  <div id="home">
+    <div class="top-mini-bar">
+      <button class="btn-mini-sync" onclick="apriDashboardSistema()" title="Stato aggiornamento">
+        <span id="ico-sync-mini"></span>
+        <span>Versione: <span id="lbl-versione">—</span></span>
+      </button>
+      <span class="badge-notte">Modalità notte</span>
+    </div>
+
+    <div class="centro-orologio" onclick="apriDashboardSistema()">
+      <div class="meteo-sopra-ora">
+        <span class="meteo-ico-clean" id="meteo-icona-hero"></span>
+        <span class="meteo-gradi-clean" id="meteo-temp">--°C</span>
+        <span class="meteo-stato-clean" id="meteo-desc">Parma</span>
+      </div>
+      <div id="ora">--:--</div>
+      <div id="data">Caricamento...</div>
+
+      <div class="riga-pill-home">
+        <button id="pill-turni-home" class="pill-turni-sospesi" onclick="event.stopPropagation(); apriPannello('pan-pulizie')"></button>
+        <div id="batteria-alert"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA IN BASSO EQUILIBRATA -->
+  <div id="barra-bassa">
+    <div class="wrap-btns-bassi">
+      <button class="btn-main" id="btn-pulizie" onclick="apriPannello('pan-pulizie')">
+        <span id="ico-btn-pulizie"></span>
+        <span>Turni Pulizie</span>
+      </button>
+      <button class="btn-main" id="btn-spesa" onclick="apriPannello('pan-spesa')">
+        <span id="ico-btn-spesa"></span>
+        <span>Spesa</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MINI DASHBOARD SISTEMA (DIETRO L'OROLOGIO / VERSIONE) -->
+  <div id="modal-sistema" class="modal-overlay">
+    <div class="modal-box dash-sistema-box">
+      <h3 class="modal-titolo">Stato Bacheca &amp; Aggiornamenti</h3>
+      <div class="dash-grid-stat">
+        <div class="stat-pill-box">
+          <div class="stat-label">Versione attiva</div>
+          <div class="stat-val" id="dash-versione">—</div>
+        </div>
+        <div class="stat-pill-box">
+          <div class="stat-label">Ultimo aggiornamento</div>
+          <div class="stat-val" id="dash-ultimo-agg">—</div>
+        </div>
+        <div class="stat-pill-box">
+          <div class="stat-label">Prossimo controllo tra</div>
+          <div class="stat-val" id="dash-prossimo-agg">60m 00s</div>
+        </div>
+        <div class="stat-pill-box">
+          <div class="stat-label">Batteria tablet</div>
+          <div class="stat-val" id="dash-batteria">N/D</div>
+        </div>
+      </div>
+      <a id="btn-aggiorna-reale" class="btn-ok-conferma" style="background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%);" target="_top" href="https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec" onclick="return gestisciClickAggiorna(event)">Aggiorna pagina ora</a>
+      <button class="btn-annulla-mod" onclick="chiudiDashboardSistema()">Chiudi</button>
+    </div>
+  </div>
+
+  <!-- PANNELLO PULIZIE -->
+  <div id="pan-pulizie" class="pannello">
+    <div class="header-pan">
+      <div class="header-sx">
+        <button class="btn-indietro" onclick="chiudiTutto()">← Indietro</button>
+        <h2>Turni Pulizie</h2>
+      </div>
+      <div class="header-dx-btns">
+        <button class="btn-chiudi" onclick="chiudiTutto()">Chiudi</button>
+      </div>
+    </div>
+    <div id="griglia-turni" class="griglia-tre-turni"></div>
+  </div>
+
+  <!-- PANNELLO SPESA -->
+  <div id="pan-spesa" class="pannello">
+    <div class="header-pan">
+      <div class="header-sx">
+        <button class="btn-indietro" onclick="chiudiTutto()">← Indietro</button>
+        <h2>Spesa della Casa</h2>
+      </div>
+      <div class="header-dx-btns">
+        <button class="btn-cronologia" onclick="apriCronologia()">Cronologia</button>
+        <button class="btn-chiudi" onclick="chiudiTutto()">Chiudi</button>
+      </div>
+    </div>
+
+    <div class="corpo-spesa">
+      <div class="riga-cat-cucina">
+        <div class="sezione-label">
+          <span id="ico-cat-cucina"></span>
+          <span>Cucina</span>
+        </div>
+        <div id="lista-cucina" class="griglia-wrap-prodotti"></div>
+      </div>
+
+      <div class="riga-cat-bagno">
+        <div class="sezione-label">
+          <span id="ico-cat-bagno"></span>
+          <span>Bagno</span>
+        </div>
+        <div id="lista-bagno" class="griglia-wrap-prodotti"></div>
+      </div>
+
+      <div class="riga-cat-altro">
+        <div class="sezione-label">
+          <span id="ico-cat-altro"></span>
+          <span>Altro</span>
+        </div>
+        <div id="lista-altro" class="griglia-wrap-prodotti"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANNELLO CRONOLOGIA & CONTEGGIO TOTALE -->
+  <div id="pan-cronologia" class="pannello">
+    <div class="header-pan">
+      <div class="header-sx">
+        <button class="btn-indietro" onclick="tornaASpesa()">← Indietro</button>
+        <h2>Cronologia &amp; Conteggi</h2>
+      </div>
+      <div class="header-dx-btns">
+        <button class="btn-chiudi" onclick="chiudiTutto()">Chiudi</button>
+      </div>
+    </div>
+    <div class="corpo-cronologia">
+      <div class="col-crono">
+        <h3>Totale volte comprato per prodotto</h3>
+        <div id="crono-conteggi" class="lista-crono-scroll"></div>
+      </div>
+      <div class="col-crono">
+        <h3>Ultimi acquisti registrati sul foglio</h3>
+        <div id="crono-recenti" class="lista-crono-scroll"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VELOCE PRODOTTO -->
+  <div id="modal-spesa" class="modal-overlay">
+    <div class="modal-box" id="modal-spesa-box"></div>
+  </div>
+
+  <div id="toast">Registrato!</div>
+
+  <script>
+    var INTERVALLO_ORARIO_MS = 3600000; // 1 ora (imposta a 5000 per test veloci)
+    var FORZA_NOTTE_TEST = false; // Imposta a true per testare subito i colori sera/notte
+    var URL_APP_EXEC = 'https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec';
+
+    var datiCasa = null;
+    var personaSpesa = 'Giovanni';
+    var timerInattivita = null;
+    var timerToast = null;
+    var turnoApertoInline = null;
+    var sostitutoInline = false;
+    var prodottoSelezionato = null;
+    var operazioneInCorso = false;
+    var versioneCorrente = null;
+    var versioneAvvisata = null;
+    var aggiornamentoInCoda = false;
+    var timerRiavvio = null;
+    var timestampUltimoAgg = Date.now();
+    var timestampProssimoAgg = Date.now() + INTERVALLO_ORARIO_MS;
+    var statoBatteriaTesto = 'N/D';
+    var temaMeteoAttuale = '';
+    var èNotte = false;
+
+    function aggiornaLinkExec(nuovoUrl) {
+      if (nuovoUrl && nuovoUrl.indexOf('/exec') !== -1) {
+        URL_APP_EXEC = nuovoUrl;
+      }
+      var linkBtn = document.getElementById('btn-aggiorna-reale');
+      var linkBan = document.getElementById('banner-aggiornamento-top');
+      if (linkBtn) linkBtn.href = URL_APP_EXEC;
+      if (linkBan) linkBan.href = URL_APP_EXEC;
+    }
+
+    function èDentroWrapperEsterno() {
+      try {
+        return window.top && window.top !== window && String(window.top.location.href || '').indexOf('googleusercontent.com') === -1;
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function inviaMessaggioWrapper(testo) {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(testo, '*');
+        }
+      } catch (e1) {}
+      try {
+        if (window.top && window.top !== window) {
+          window.top.postMessage(testo, '*');
+        }
+      } catch (e2) {}
+    }
+
+    function notificaStatoSchermata() {
+      var èHome = !èPannelloAperto();
+      inviaMessaggioWrapper(èHome ? 'STATO_HOME_VISIBILE' : 'STATO_PANNELLO_APERTO');
+    }
+
+    function gestisciClickAggiorna(ev) {
+      document.getElementById('modal-sistema').style.display = 'none';
+      notificaStatoSchermata();
+      impostaAloneAggiornamento(true, 'Aggiornamento pagina in corso');
+      if (èDentroWrapperEsterno()) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        inviaMessaggioWrapper('RICARICA_BACHECA');
+        return false;
+      }
+      return true;
+    }
+
+    function formattaOrarioBreve(dt) {
+      var hh = ('0' + dt.getHours()).slice(-2);
+      var mm = ('0' + dt.getMinutes()).slice(-2);
+      return hh + ':' + mm;
+    }
+
+    function aggiornaInfoVersioneUI() {
+      var elVer = document.getElementById('lbl-versione');
+      if (elVer) elVer.innerText = versioneCorrente || '—';
+
+      var dVer = document.getElementById('dash-versione');
+      var dUlt = document.getElementById('dash-ultimo-agg');
+      var dPros = document.getElementById('dash-prossimo-agg');
+      var dBatt = document.getElementById('dash-batteria');
+
+      if (dVer) dVer.innerText = versioneCorrente || '—';
+      if (dUlt) dUlt.innerText = formattaOrarioBreve(new Date(timestampUltimoAgg));
+      if (dBatt) dBatt.innerText = statoBatteriaTesto;
+
+      if (dPros) {
+        var residuoSec = Math.max(0, Math.floor((timestampProssimoAgg - Date.now()) / 1000));
+        var min = Math.floor(residuoSec / 60);
+        var sec = residuoSec % 60;
+        var mmStr = ('0' + min).slice(-2);
+        var ssStr = ('0' + sec).slice(-2);
+        dPros.innerText = mmStr + 'm ' + ssStr + 's';
+      }
+    }
+
+    function aggiornaClasseBody() {
+      var classi = [];
+      if (èNotte) {
+        classi.push('modalita-notte');
+      } else if (temaMeteoAttuale) {
+        classi.push(temaMeteoAttuale);
+      }
+      if (aggiornamentoInCoda) classi.push('alone-aggiornamento');
+      document.body.className = classi.join(' ');
+    }
+
+    function impostaAloneAggiornamento(attivo, testoBanner) {
+      var banner = document.getElementById('banner-aggiornamento-top');
+      var testoSpan = document.getElementById('testo-banner-agg');
+      if (attivo) {
+        aggiornamentoInCoda = true;
+        aggiornaClasseBody();
+        if (testoSpan) {
+          testoSpan.innerText = testoBanner || 'Aggiornamento pagina';
+        }
+        if (banner) {
+          banner.style.display = 'block';
+        }
+      } else {
+        aggiornamentoInCoda = false;
+        aggiornaClasseBody();
+        if (banner) {
+          banner.style.display = 'none';
+        }
+      }
+    }
+
+    function svgIcona(tipo, size) {
+      var s = size || 24;
+      var common = 'width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+      if (tipo === 'sync') {
+        return '<svg ' + common + '><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
+      }
+      if (tipo === 'check_pulizie') {
+        return '<svg ' + common + '><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
+      }
+      if (tipo === 'carrello') {
+        return '<svg ' + common + '><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
+      }
+      if (tipo === 'sole') {
+        return '<svg ' + common + '><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity="0.2"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+      }
+      if (tipo === 'nuvola') {
+        return '<svg ' + common + '><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor" fill-opacity="0.16"/></svg>';
+      }
+      if (tipo === 'pioggia') {
+        return '<svg ' + common + '><path d="M16 13v7"/><path d="M8 13v7"/><path d="M12 15v7"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25" fill="currentColor" fill-opacity="0.15"/></svg>';
+      }
+      if (tipo === 'sapone_piatti') {
+        return '<svg ' + common + '><path d="M7 21h10l1-11H6l1 11z"/><path d="M10 10V6a2 2 0 0 1 4 0v4"/><path d="M12 4V2"/><circle cx="16" cy="5" r="1"/><circle cx="19" cy="7" r="0.8"/></svg>';
+      }
+      if (tipo === 'sapone_mani') {
+        return '<svg ' + common + '><rect x="7" y="10" width="10" height="11" rx="2"/><path d="M10 10V6h4v4"/><path d="M9 4h7l2 2"/></svg>';
+      }
+      if (tipo === 'cucina') {
+        return '<svg ' + common + '><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>';
+      }
+      if (tipo === 'bagno') {
+        return '<svg ' + common + '><path d="M4 12h16a1 1 0 0 1 1 1v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-3a1 1 0 0 1 1-1z"/><path d="M6 12V5a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v1"/></svg>';
+      }
+      if (tipo === 'carta') {
+        return '<svg ' + common + '><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6"/><path d="M9 11h6"/><path d="M9 15h4"/></svg>';
+      }
+      return '<svg ' + common + '><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>';
+    }
+
+    function iconaPerProdotto(nomeProd, catProd, size) {
+      var sz = size || 24;
+      var n = String(nomeProd || '').toLowerCase();
+      var c = String(catProd || '').toLowerCase();
+      if (n.indexOf('piatti') !== -1 || n.indexOf('sgrass') !== -1 || n.indexOf('detersiv') !== -1) {
+        return svgIcona('sapone_piatti', sz);
+      }
+      if (n.indexOf('mani') !== -1 || n.indexOf('sapone') !== -1 || n.indexOf('bagnoschiuma') !== -1 || n.indexOf('shampoo') !== -1) {
+        return svgIcona('sapone_mani', sz);
+      }
+      if (n.indexOf('carta') !== -1 || n.indexOf('rotol') !== -1 || n.indexOf('scottex') !== -1 || n.indexOf('fazzol') !== -1) {
+        return svgIcona('carta', sz);
+      }
+      if (c.indexOf('bagno') !== -1) return svgIcona('bagno', sz);
+      if (c.indexOf('cucina') !== -1) return svgIcona('cucina', sz);
+      return svgIcona('altro', sz);
+    }
+
+    function categoriaMacro(catProd, nomeProd) {
+      var c = String(catProd || '').toLowerCase().trim();
+      var n = String(nomeProd || '').toLowerCase().trim();
+      if (c.indexOf('bagno') !== -1 || n.indexOf('mani') !== -1 || n.indexOf('igien') !== -1 || n.indexOf('bagno') !== -1) {
+        return 'bagno';
+      }
+      if (c.indexOf('cucina') !== -1 || n.indexOf('piatti') !== -1 || n.indexOf('cucina') !== -1 || n.indexOf('spugn') !== -1) {
+        return 'cucina';
+      }
+      return 'altro';
+    }
+
+    function temaTurnoClasse(nomeBlocco) {
+      var b = String(nomeBlocco || '').toLowerCase();
+      if (b.indexOf('bagno') !== -1) return 'turno-bagno';
+      if (b.indexOf('cucina') !== -1) return 'turno-cucina';
+      return 'turno-altro';
+    }
+
+    function inizializzaIconeFisse() {
+      document.getElementById('ico-sync-mini').innerHTML = svgIcona('sync', 14);
+      document.getElementById('meteo-icona-hero').innerHTML = svgIcona('sole', 44);
+      document.getElementById('ico-btn-pulizie').innerHTML = svgIcona('check_pulizie', 22);
+      document.getElementById('ico-btn-spesa').innerHTML = svgIcona('carrello', 22);
+      document.getElementById('ico-cat-cucina').innerHTML = svgIcona('cucina', 18);
+      document.getElementById('ico-cat-bagno').innerHTML = svgIcona('bagno', 18);
+      document.getElementById('ico-cat-altro').innerHTML = svgIcona('altro', 18);
+    }
+    inizializzaIconeFisse();
+
+    function controllaFasciaNotte(now) {
+      if (FORZA_NOTTE_TEST) {
+        if (!èNotte) {
+          èNotte = true;
+          aggiornaClasseBody();
+        }
+        return;
+      }
+      var ore = now.getHours();
+      var minuti = now.getMinutes();
+      var minutiTotali = ore * 60 + minuti;
+      var nuovoStatoNotte = (minutiTotali >= 1350 || minutiTotali < 420);
+      if (nuovoStatoNotte !== èNotte) {
+        èNotte = nuovoStatoNotte;
+        aggiornaClasseBody();
+      }
+    }
+
+    function aggiornaOra() {
+      var now = new Date();
+      var hh = ('0' + now.getHours()).slice(-2);
+      var mm = ('0' + now.getMinutes()).slice(-2);
+      document.getElementById('ora').innerText = hh + ':' + mm;
+      var opt = { weekday: 'long', day: 'numeric', month: 'long' };
+      document.getElementById('data').innerText = now.toLocaleDateString('it-IT', opt);
+      controllaFasciaNotte(now);
+      aggiornaPillTurniHome();
+      aggiornaInfoVersioneUI();
+    }
+    setInterval(aggiornaOra, 1000);
+    aggiornaOra();
+
+    function aggiornaMeteo() {
+      var elTemp = document.getElementById('meteo-temp');
+      var elDesc = document.getElementById('meteo-desc');
+      var icoBox = document.getElementById('meteo-icona-hero');
+      if (!datiCasa) return;
+
+      var testo = (datiCasa.meteo && datiCasa.meteo.testo) ? datiCasa.meteo.testo : 'Parma';
+      var parti = testo.split('•');
+      if (parti.length >= 2) {
+        if (elTemp) elTemp.innerText = parti[0].trim();
+        if (elDesc) elDesc.innerText = '· ' + parti.slice(1).join(' · ').trim();
+      } else {
+        if (elTemp) elTemp.innerText = testo;
+        if (elDesc) elDesc.innerText = '· Parma';
+      }
+
+      var low = testo.toLowerCase();
+      if (low.indexOf('piogg') !== -1 || low.indexOf('rovesc') !== -1 || low.indexOf('tempor') !== -1 || low.indexOf('neve') !== -1) {
+        temaMeteoAttuale = 'meteo-pioggia';
+        if (icoBox) {
+          icoBox.className = 'meteo-ico-clean pioggia';
+          icoBox.innerHTML = svgIcona('pioggia', 44);
+        }
+      } else if (low.indexOf('nuvol') !== -1 || low.indexOf('nebb') !== -1 || low.indexOf('variab') !== -1) {
+        temaMeteoAttuale = 'meteo-nuvoloso';
+        if (icoBox) {
+          icoBox.className = 'meteo-ico-clean nuvola';
+          icoBox.innerHTML = svgIcona('nuvola', 44);
+        }
+      } else {
+        temaMeteoAttuale = 'meteo-sereno';
+        if (icoBox) {
+          icoBox.className = 'meteo-ico-clean';
+          icoBox.innerHTML = svgIcona('sole', 44);
+        }
+      }
+      aggiornaClasseBody();
+    }
+
+    if (navigator.getBattery) {
+      navigator.getBattery().then(function(batt) {
+        function aggiornaBatt() {
+          var perc = Math.round(batt.level * 100);
+          statoBatteriaTesto = perc + '%' + (batt.charging ? ' (in carica)' : '');
+          aggiornaInfoVersioneUI();
+          var box = document.getElementById('batteria-alert');
+          if (perc <= 20 && !batt.charging) {
+            box.className = 'batt-bassa';
+            box.innerText = 'Batteria al ' + perc + '% — Mettimi in carica';
+            box.style.display = 'inline-block';
+          } else if (perc >= 80 && batt.charging) {
+            box.className = 'batt-alta';
+            box.innerText = 'Batteria al ' + perc + '% — Puoi staccare il cavo';
+            box.style.display = 'inline-block';
+          } else {
+            box.style.display = 'none';
+          }
+        }
+        aggiornaBatt();
+        batt.addEventListener('levelchange', aggiornaBatt);
+        batt.addEventListener('chargingchange', aggiornaBatt);
+      });
+    }
+
+    function aggiornaPillTurniHome() {
+      var pill = document.getElementById('pill-turni-home');
+      if (!pill) return;
+      if (!datiCasa || !datiCasa.turni) {
+        pill.style.display = 'none';
+        return;
+      }
+      var now = new Date();
+      var giorno = now.getDay();
+      var ora = now.getHours();
+      var èWeekend = (giorno === 4 && ora >= 18) || giorno === 5 || giorno === 6 || giorno === 0;
+
+      if (!èWeekend) {
+        pill.style.display = 'none';
+        return;
+      }
+
+      var daFare = 0;
+      for (var i = 0; i < datiCasa.turni.length; i++) {
+        if (!datiCasa.turni[i].fatto) daFare++;
+      }
+
+      if (daFare > 0) {
+        pill.innerText = daFare === 1
+          ? '1 turno pulizie da confermare'
+          : (daFare + ' turni pulizie da confermare');
+        pill.style.display = 'inline-block';
+      } else {
+        pill.style.display = 'none';
+      }
+    }
+
+    function apriDashboardSistema() {
+      aggiornaInfoVersioneUI();
+      document.getElementById('modal-sistema').style.display = 'flex';
+      notificaStatoSchermata();
+      resetTimer();
+    }
+
+    function chiudiDashboardSistema() {
+      document.getElementById('modal-sistema').style.display = 'none';
+      notificaStatoSchermata();
+      applicaAggiornamentoSePronto();
+    }
+
+    function applicaAggiornamentoSePronto() {
+      if (!aggiornamentoInCoda) return;
+      if (operazioneInCorso || èPannelloAperto()) {
+        impostaAloneAggiornamento(true, 'Nuova versione pronta — attendo fine operazione');
+        return;
+      }
+      clearTimeout(timerRiavvio);
+      impostaAloneAggiornamento(true, 'Nuova versione disponibile — riavvio (o tocca qui)');
+      timerRiavvio = setTimeout(function() {
+        if (!operazioneInCorso && !èPannelloAperto()) {
+          if (èDentroWrapperEsterno()) {
+            inviaMessaggioWrapper('RICARICA_BACHECA');
+          } else {
+            try {
+              window.open(URL_APP_EXEC, '_top');
+            } catch (e2) {}
+          }
+        }
+      }, 2200);
+    }
+
+    function gestisciVersione(res) {
+      if (!res) return;
+      if (res.urlApp) {
+        aggiornaLinkExec(res.urlApp);
+      }
+      if (!res.versione) return;
+      if (!versioneCorrente) {
+        versioneCorrente = res.versione;
+        aggiornaInfoVersioneUI();
+        return;
+      }
+      if (res.versione !== versioneCorrente) {
+        if (versioneAvvisata !== res.versione) {
+          versioneAvvisata = res.versione;
+          impostaAloneAggiornamento(true, 'Qualcuno sta aggiornando la pagina');
+        }
+        applicaAggiornamentoSePronto();
+      } else {
+        aggiornaInfoVersioneUI();
+      }
+    }
+
+    function èPannelloAperto() {
+      var panPul = document.getElementById('pan-pulizie').style.display === 'flex';
+      var panSpe = document.getElementById('pan-spesa').style.display === 'flex';
+      var panCron = document.getElementById('pan-cronologia').style.display === 'flex';
+      var modSpe = document.getElementById('modal-spesa').style.display === 'flex';
+      var modSis = document.getElementById('modal-sistema').style.display === 'flex';
+      return panPul || panSpe || panCron || modSpe || modSis;
+    }
+
+    function caricaDati(forza) {
+      if (!forza && (operazioneInCorso || èPannelloAperto())) {
+        return;
+      }
+      if (operazioneInCorso) return;
+      operazioneInCorso = true;
+      google.script.run.withSuccessHandler(function(res) {
+        operazioneInCorso = false;
+        datiCasa = res;
+        timestampUltimoAgg = Date.now();
+        timestampProssimoAgg = Date.now() + INTERVALLO_ORARIO_MS;
+        aggiornaMeteo();
+        aggiornaPillTurniHome();
+        renderTurni();
+        renderSpesaOrizzontale();
+        if (document.getElementById('pan-cronologia').style.display === 'flex') {
+          riempiContenutoCronologia();
+        }
+        gestisciVersione(res);
+        notificaStatoSchermata();
+      }).withFailureHandler(function() {
+        operazioneInCorso = false;
+        applicaAggiornamentoSePronto();
+      }).getDatiBacheca();
+    }
+
+    function controllaNuovoDeploymentOrario() {
+      timestampUltimoAgg = Date.now();
+      timestampProssimoAgg = Date.now() + INTERVALLO_ORARIO_MS;
+      aggiornaInfoVersioneUI();
+      if (operazioneInCorso) return;
+      google.script.run.withSuccessHandler(function(res) {
+        if (!res) return;
+        datiCasa = res;
+        aggiornaMeteo();
+        aggiornaPillTurniHome();
+        gestisciVersione(res);
+      }).getDatiBacheca();
+    }
+
+    function renderTurni() {
+      if (!datiCasa || !datiCasa.turni) return;
+      var html = '';
+      for (var i = 0; i < datiCasa.turni.length; i++) {
+        var t = datiCasa.turni[i];
+        var clsTema = temaTurnoClasse(t.blocco);
+        var pillHtml = t.fatto
+          ? '<span class="pill-stato pill-fatto">Convalidato</span>'
+          : '<span class="pill-stato pill-attesa">In attesa</span>';
+
+        var statoDettaglio = t.fatto
+          ? ('Fatto da <strong>' + t.eseguitoDa + '</strong>' + (t.dataFatto ? ' · ' + t.dataFatto : ''))
+          : 'Da confermare';
+
+        var azHtml = '';
+        if (turnoApertoInline === t.blocco) {
+          if (!sostitutoInline) {
+            azHtml =
+              '<div class="az-rapida-box">' +
+              '<div class="az-rapida-titolo">Sei <strong>' + t.assegnato + '</strong>?</div>' +
+              '<div class="az-rapida-btns">' +
+              '<button class="btn-mini-ok" onclick="salvaTurnoDiretto(\'' + t.blocco.replace(/'/g, "\\'") + '\', \'' + t.assegnato.replace(/'/g, "\\'") + '\', true)">Sì</button>' +
+              '<button class="btn-mini-alt" onclick="attivaSostitutoInline()">No</button>' +
+              '</div>' +
+              '<button class="btn-mini-annulla" onclick="chiudiTurnoInline()">Annulla</button>' +
+              '</div>';
+          } else {
+            var altriBtns = '';
+            for (var p = 0; p < datiCasa.personePulizie.length; p++) {
+              var nomeP = datiCasa.personePulizie[p];
+              if (nomeP !== t.assegnato) {
+                altriBtns += '<button class="btn-mini-alt" onclick="salvaTurnoDiretto(\'' + t.blocco.replace(/'/g, "\\'") + '\', \'' + nomeP.replace(/'/g, "\\'") + '\', false)">' + nomeP + '</button>';
+              }
+            }
+            azHtml =
+              '<div class="az-rapida-box">' +
+              '<div class="az-rapida-titolo">Chi ha fatto al posto di ' + t.assegnato + '?</div>' +
+              '<div class="az-rapida-btns">' + altriBtns + '</div>' +
+              '<button class="btn-mini-annulla" onclick="chiudiTurnoInline()">Annulla</button>' +
+              '</div>';
+          }
+        } else {
+          azHtml =
+            '<button class="btn-fatto ' + (t.fatto ? 'gia-fatto' : '') + '" onclick="apriTurnoInline(\'' + t.blocco.replace(/'/g, "\\'") + '\')">' +
+            (t.fatto ? 'Aggiorna' : 'Conferma turno') +
+            '</button>';
+        }
+
+        html += '<div class="card-turno ' + clsTema + '">' +
+                '<div class="turno-top">' +
+                '<div class="turno-titolo">' + t.blocco + '</div>' +
+                pillHtml +
+                '</div>' +
+                '<div class="assegnato-box">' +
+                '<div class="assegnato-label">QUESTA SETTIMANA</div>' +
+                '<div class="assegnato-nome">' + t.assegnato + '</div>' +
+                '</div>' +
+                '<div class="dettagli-mezzo">' +
+                '<div class="riga-meta"><span>Settimana prima</span><strong>' + t.settimanaPrecedente + '</strong></div>' +
+                '<div class="nota-convalida">' + statoDettaglio + '</div>' +
+                '</div>' +
+                azHtml +
+                '</div>';
+      }
+      document.getElementById('griglia-turni').innerHTML = html;
+    }
+
+    function apriTurnoInline(blocco) {
+      turnoApertoInline = blocco;
+      sostitutoInline = false;
+      renderTurni();
+      resetTimer();
+    }
+
+    function attivaSostitutoInline() {
+      sostitutoInline = true;
+      renderTurni();
+      resetTimer();
+    }
+
+    function chiudiTurnoInline() {
+      turnoApertoInline = null;
+      sostitutoInline = false;
+      renderTurni();
+      applicaAggiornamentoSePronto();
+    }
+
+    function salvaTurnoDiretto(blocco, chiHaFatto, eraAssegnato) {
+      turnoApertoInline = null;
+      sostitutoInline = false;
+      mostraToast('Salvo...', 2000);
+      operazioneInCorso = true;
+
+      google.script.run.withSuccessHandler(function(res) {
+        operazioneInCorso = false;
+        datiCasa = res;
+        aggiornaMeteo();
+        aggiornaPillTurniHome();
+        renderTurni();
+        mostraToast(eraAssegnato ? 'Ok, ti salvo nella lista!' : ('Ok, ti ho aggiunto (' + chiHaFatto + ') alla lista!'), 2200);
+        gestisciVersione(res);
+        applicaAggiornamentoSePronto();
+      }).withFailureHandler(function() {
+        operazioneInCorso = false;
+        mostraToast('Errore di salvataggio', 2200);
+        applicaAggiornamentoSePronto();
+      }).confermaTurnoPulizia(blocco, chiHaFatto);
+      resetTimer();
+    }
+
+    function renderSpesaOrizzontale() {
+      if (!datiCasa || !datiCasa.prodotti) return;
+
+      var cucina = [];
+      var bagno = [];
+      var altro = [];
+
+      for (var i = 0; i < datiCasa.prodotti.length; i++) {
+        var p = datiCasa.prodotti[i];
+        var itemConIndice = {
+          nome: p.nome,
+          categoria: p.categoria,
+          conteggio: p.conteggio || 0,
+          ultimo: p.ultimo,
+          ultimiTre: p.ultimiTre,
+          idx: i
+        };
+        var macro = categoriaMacro(p.categoria, p.nome);
+        if (macro === 'cucina') cucina.push(itemConIndice);
+        else if (macro === 'bagno') bagno.push(itemConIndice);
+        else altro.push(itemConIndice);
+      }
+
+      var ordinaPerFrequenza = function(a, b) {
+        return (b.conteggio || 0) - (a.conteggio || 0);
+      };
+      cucina.sort(ordinaPerFrequenza);
+      bagno.sort(ordinaPerFrequenza);
+      altro.sort(ordinaPerFrequenza);
+
+      var maxCucina = cucina.length ? cucina[0].conteggio : 0;
+      var maxBagno  = bagno.length ? bagno[0].conteggio : 0;
+      var maxAltro  = altro.length ? altro[0].conteggio : 0;
+
+      document.getElementById('lista-cucina').innerHTML = renderCardsSezione(cucina, 'cucina', maxCucina);
+      document.getElementById('lista-bagno').innerHTML  = renderCardsSezione(bagno, 'bagno', maxBagno);
+      document.getElementById('lista-altro').innerHTML  = renderCardsSezione(altro, 'altro', maxAltro);
+    }
+
+    function renderCardsSezione(lista, macro, maxVolte) {
+      if (!lista || lista.length === 0) {
+        return '<div class="prod-sub">Nessun prodotto</div>';
+      }
+      var html = '';
+      for (var i = 0; i < lista.length; i++) {
+        var p = lista[i];
+        var nVolte = p.conteggio || 0;
+        var èPiuComprato = (maxVolte > 0 && nVolte === maxVolte);
+        var sub = p.ultimo ? ('Ultima: ' + p.ultimo.chi) : 'Mai comprato';
+        var meta = nVolte + (nVolte === 1 ? ' volta' : ' volte');
+
+        html += '<button class="card-prod-quadrata" onclick="apriModalProdotto(' + p.idx + ')">' +
+                '<div class="card-top-row">' +
+                '<div class="icona-box icona-' + macro + '">' + iconaPerProdotto(p.nome, p.categoria, 25) + '</div>' +
+                (èPiuComprato ? '<span class="badge-top">TOP</span>' : '') +
+                '</div>' +
+                '<div class="prod-testi">' +
+                '<div class="prod-nome">' + p.nome + '</div>' +
+                '<div class="prod-sub">' + sub + '</div>' +
+                '<div class="prod-meta">' + meta + '</div>' +
+                '</div></button>';
+      }
+      return html;
+    }
+
+    function apriModalProdotto(indice) {
+      if (!datiCasa || !datiCasa.prodotti || !datiCasa.prodotti[indice]) return;
+      prodottoSelezionato = datiCasa.prodotti[indice];
+      renderContenutoModalProdotto();
+      document.getElementById('modal-spesa').style.display = 'flex';
+      notificaStatoSchermata();
+      resetTimer();
+    }
+
+    function renderContenutoModalProdotto() {
+      if (!prodottoSelezionato || !datiCasa) return;
+      var p = prodottoSelezionato;
+      var macro = categoriaMacro(p.categoria, p.nome);
+      var ultimi = p.ultimiTre || [];
+      var righeStorico = '';
+
+      if (ultimi.length === 0) {
+        righeStorico = '<div class="riga-storico"><span>Nessun acquisto ancora</span><span>—</span></div>';
+      } else {
+        for (var i = 0; i < ultimi.length; i++) {
+          var u = ultimi[i];
+          righeStorico += '<div class="riga-storico">' +
+                          '<span><strong>' + (u.chi || '—') + '</strong></span>' +
+                          '<span>' + (u.data || '') + '</span>' +
+                          '</div>';
+        }
+      }
+
+      var persone = datiCasa.coinquiliniSpesa || ['Giovanni', 'Elsi', 'Beatrice', 'Giulia'];
+      var btnsNomi = '';
+      for (var j = 0; j < persone.length; j++) {
+        var nome = persone[j];
+        var cls = (nome === personaSpesa) ? 'btn-nome-4 attivo' : 'btn-nome-4';
+        btnsNomi += '<button class="' + cls + '" onclick="scegliNomeProdotto(\'' + nome + '\')">' + nome + '</button>';
+      }
+
+      var totaleVolte = p.conteggio || 0;
+      var box = document.getElementById('modal-spesa-box');
+      box.className = 'modal-box tema-' + macro;
+      box.innerHTML =
+        '<div class="modal-head-prod">' +
+        '<div class="icona-box-grande icona-' + macro + '">' + iconaPerProdotto(p.nome, p.categoria, 30) + '</div>' +
+        '<h3 class="modal-titolo">' + p.nome + ' (' + totaleVolte + ' ' + (totaleVolte === 1 ? 'volta' : 'volte') + ')</h3>' +
+        '</div>' +
+        '<div class="storico-box">' +
+        '<div class="storico-titolo">Chi l\'ha comprato le ultime 3 volte</div>' +
+        righeStorico +
+        '</div>' +
+        '<div class="domanda-chi">Chi sei?</div>' +
+        '<div class="griglia-quattro-nomi">' + btnsNomi + '</div>' +
+        '<button class="btn-ok-conferma" onclick="confermaAcquistoConOk()">Ok</button>' +
+        '<button class="btn-annulla-mod" onclick="chiudiModalSpesa()">Annulla</button>';
+    }
+
+    function scegliNomeProdotto(nome) {
+      personaSpesa = nome;
+      renderContenutoModalProdotto();
+      resetTimer();
+    }
+
+    function confermaAcquistoConOk() {
+      if (!prodottoSelezionato) return;
+      var nomeProd = prodottoSelezionato.nome;
+      var chi = personaSpesa;
+      chiudiModalSpesa();
+      mostraToast('Salvo sul foglio...', 2000);
+      operazioneInCorso = true;
+
+      google.script.run.withSuccessHandler(function(res) {
+        operazioneInCorso = false;
+        datiCasa = res;
+        renderSpesaOrizzontale();
+        mostraToast(nomeProd + ' salvato (' + chi + ')', 2200);
+        gestisciVersione(res);
+        applicaAggiornamentoSePronto();
+      }).withFailureHandler(function() {
+        operazioneInCorso = false;
+        mostraToast('Errore di salvataggio', 2200);
+        applicaAggiornamentoSePronto();
+      }).registraAcquisto(nomeProd, chi);
+      resetTimer();
+    }
+
+    function chiudiModalSpesa() {
+      prodottoSelezionato = null;
+      document.getElementById('modal-spesa').style.display = 'none';
+      notificaStatoSchermata();
+      applicaAggiornamentoSePronto();
+    }
+
+    function riempiContenutoCronologia() {
+      if (!datiCasa) return;
+      var conteggi = datiCasa.riepilogoConteggi || [];
+      var righeCont = '';
+      for (var i = 0; i < conteggi.length; i++) {
+        var c = conteggi[i];
+        var v = c.conteggio || 0;
+        righeCont += '<div class="riga-storico">' +
+                     '<span><strong>' + c.nome + '</strong></span>' +
+                     '<span><strong>' + v + '</strong> ' + (v === 1 ? 'volta' : 'volte') + '</span>' +
+                     '</div>';
+      }
+
+      var rec = datiCasa.cronologiaRecente || [];
+      var righeRec = '';
+      for (var r = 0; r < rec.length; r++) {
+        var item = rec[r];
+        righeRec += '<div class="riga-storico">' +
+                    '<span><strong>' + item.prodotto + '</strong> · ' + item.chi + '</span>' +
+                    '<span>' + (item.data || '') + '</span>' +
+                    '</div>';
+      }
+
+      document.getElementById('crono-conteggi').innerHTML = righeCont || '<div class="riga-storico"><span>Nessun dato</span><span>0</span></div>';
+      document.getElementById('crono-recenti').innerHTML = righeRec || '<div class="riga-storico"><span>Nessun acquisto</span><span>—</span></div>';
+    }
+
+    function apriCronologia() {
+      if (!datiCasa) return;
+      prodottoSelezionato = null;
+      document.getElementById('modal-spesa').style.display = 'none';
+      document.getElementById('pan-spesa').style.display = 'none';
+      riempiContenutoCronologia();
+      document.getElementById('pan-cronologia').style.display = 'flex';
+      notificaStatoSchermata();
+      resetTimer();
+    }
+
+    function tornaASpesa() {
+      document.getElementById('pan-cronologia').style.display = 'none';
+      document.getElementById('pan-spesa').style.display = 'flex';
+      notificaStatoSchermata();
+      resetTimer();
+    }
+
+    function mostraToast(msg, durata) {
+      clearTimeout(timerToast);
+      var t = document.getElementById('toast');
+      t.innerText = msg;
+      t.style.display = 'block';
+      timerToast = setTimeout(function() { t.style.display = 'none'; }, durata || 2200);
+    }
+
+    function apriPannello(id) {
+      turnoApertoInline = null;
+      sostitutoInline = false;
+      prodottoSelezionato = null;
+      document.getElementById('modal-sistema').style.display = 'none';
+      document.getElementById('modal-spesa').style.display = 'none';
+      document.getElementById('pan-cronologia').style.display = 'none';
+      document.getElementById('pan-pulizie').style.display = 'none';
+      document.getElementById('pan-spesa').style.display = 'none';
+      document.getElementById(id).style.display = 'flex';
+      notificaStatoSchermata();
+      caricaDati(true);
+      resetTimer();
+    }
+
+    function chiudiTutto() {
+      turnoApertoInline = null;
+      sostitutoInline = false;
+      prodottoSelezionato = null;
+      document.getElementById('modal-sistema').style.display = 'none';
+      document.getElementById('modal-spesa').style.display = 'none';
+      document.getElementById('pan-cronologia').style.display = 'none';
+      document.getElementById('pan-pulizie').style.display = 'none';
+      document.getElementById('pan-spesa').style.display = 'none';
+      notificaStatoSchermata();
+      applicaAggiornamentoSePronto();
+    }
+
+    function resetTimer() {
+      clearTimeout(timerInattivita);
+      timerInattivita = setTimeout(chiudiTutto, 30000);
+    }
+
+    notificaStatoSchermata();
+    caricaDati(true);
+    setInterval(controllaNuovoDeploymentOrario, INTERVALLO_ORARIO_MS);
+  </script>
+</body>
+</html>
