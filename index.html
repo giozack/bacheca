@@ -4,15 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <style>
-   html, body {
+html, body {
   margin: 0;
   padding: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #ff00ff; /* Fucsia: se vedi fucsia, è spazio vuoto di GitHub Pages */
-  border: 5px solid red;
-  box-sizing: border-box;
+  background: #0f172a;
 }
 
 iframe {
@@ -21,8 +19,16 @@ iframe {
   left: 0;
   width: 100%;
   height: 100%;
-  border: 5px solid yellow;
-  box-sizing: border-box;
+  border: none;
+  z-index: 1;
+}
+
+/* Se il tuo bottone ha un id diverso da #btn-fullscreen, usa il suo */
+#btn-fullscreen {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 9999;
 }
   </style>
 </head>
