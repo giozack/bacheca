@@ -1,0 +1,310 @@
+// ID dei 4 fogli Google
+var ID_PRODOTTI       = '1D4uf49q2BWsfdfbBZaIGpZQH9kRrTzxiiE5FW_cYTWM';
+var ID_LOGICA         = '18wsEvSEJ3gft3uBWi-VisIXVFiXZ-yGqU5N2dRyOeJk';
+var ID_PULIZIA        = '1kNBo8vvxJ3bopza2iGqtG5fmsRJORNFVqbP43LBkJJM';
+var ID_LOGICA_PULIZIE = '1TDCcJzDmFBA2uGzis-QA44pw6MX8YOW__VVhL1AUmIM';
+
+// Cambia questo valore ogni volta che pubblichi una nuova versione
+var VERSIONE_APP = 'franco';
+
+var COINQUILINI_SPESA  = ['Giovanni', 'Elsi', 'Beatrice', 'Giulia'];
+var PERSONE_PULIZIE    = ['Giovanni', 'Beatrice', 'Giulia'];
+var BLOCCHI_PULIZIE    = ['Bagno', 'Cucina', 'Corridoio e Lavanderia'];
+var CHIAVE_STATO_TURNI = 'stato_turni_v1';
+
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('Bacheca Casa')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function getLunediCorrente_(rifDate) {
+  var d = rifDate ? new Date(rifDate.getTime()) : new Date();
+  var diff = (d.getDay() + 6) % 7; // Lun = 0 ... Dom = 6
+  var lun = new Date(d.getFullYear(), d.getMonth(), d.getDate() - diff);
+  lun.setHours(0, 0, 0, 0);
+  return lun;
+}
+
+function chiaveLunedi_(lunDate) {
+  return Utilities.formatDate(lunDate, 'Europe/Rome', 'yyyy-MM-dd');
+}
+
+function statoInizialeTurni_(chiaveLun) {
+  return {
+    settimanaChiave: chiaveLun,
+    assegnazioni: {
+      'Bagno': 'Giovanni',
+      'Cucina': 'Beatrice',
+      'Corridoio e Lavanderia': 'Giulia'
+    },
+    completati: {},
+    storicoSettimana: {
+      'Bagno': 'Settimana scorsa',
+      'Cucina': 'Settimana scorsa',
+      'Corridoio e Lavanderia': 'Settimana scorsa'
+    }
+  };
+}
+
+function avanzaRotazione_(assegnazioniAttuali, esecutoriSettimana) {
+  var ordineBlocchi = BLOCCHI_PULIZIE;
+  var nuovi = {};
+  var n = ordineBlocchi.length;
+
+  for (var i = 0; i < n; i++) {
+    var bloccoCorrente = ordineBlocchi[i];
+    var bloccoProssimo = ordineBlocchi[(i + 1) % n];
+    var chiHaFatto = esecutoriSettimana[bloccoCorrente] || assegnazioniAttuali[bloccoCorrente];
+    nuovi[bloccoProssimo] = chiHaFatto;
+  }
+
+  var usati = {};
+  var mancantiBlocchi = [];
+  var mancantiPersone = [];
+
+  for (var b = 0; b < n; b++) {
+    var nomeB = ordineBlocchi[b];
+    var p = nuovi[nomeB];
+    if (!p || usati[p]) {
+      mancantiBlocchi.push(nomeB);
+    } else {
+      usati[p] = true;
+    }
+  }
+
+  for (var k = 0; k < PERSONE_PULIZIE.length; k++) {
+    if (!usati[PERSONE_PULIZIE[k]]) {
+      mancantiPersone.push(PERSONE_PULIZIE[k]);
+    }
+  }
+
+  for (var m = 0; m < mancantiBlocchi.length && m < mancantiPersone.length; m++) {
+    nuovi[mancantiBlocchi[m]] = mancantiPersone[m];
+  }
+
+  return nuovi;
+}
+
+function sincronizzaStatoTurni_() {
+  var props = PropertiesService.getScriptProperties();
+  var raw = props.getProperty(CHIAVE_STATO_TURNI);
+  var oggi = new Date();
+  var lunAttuale = getLunediCorrente_(oggi);
+  var chiaveAttuale = chiaveLunedi_(lunAttuale);
+
+  var stato = raw ? JSON.parse(raw) : statoInizialeTurni_(chiaveAttuale);
+  if (!stato.assegnazioni) stato = statoInizialeTurni_(chiaveAttuale);
+
+  while (stato.settimanaChiave < chiaveAttuale) {
+    var parti = stato.settimanaChiave.split('-');
+    var lunStato = new Date(Number(parti[0]), Number(parti[1]) - 1, Number(parti[2]));
+    var prossimoLun = new Date(lunStato.getFullYear(), lunStato.getMonth(), lunStato.getDate() + 7);
+    var chiaveProssima = chiaveLunedi_(prossimoLun);
+
+    var esecutori = {};
+    var nuovoStorico = {};
+
+    for (var i = 0; i < BLOCCHI_PULIZIE.length; i++) {
+      var stanza = BLOCCHI_PULIZIE[i];
+      var assegnato = stato.assegnazioni[stanza] || PERSONE_PULIZIE[i % PERSONE_PULIZIE.length];
+      var comp = stato.completati ? stato.completati[stanza] : null;
+
+      if (comp && comp.chi) {
+        esecutori[stanza] = comp.chi;
+        nuovoStorico[stanza] = comp.chi + (comp.auto ? ' (auto)' : '');
+      } else {
+        esecutori[stanza] = assegnato;
+        nuovoStorico[stanza] = assegnato + ' (auto lun)';
+        registraPuliziaSulFoglio_(stanza, assegnato, prossimoLun);
+      }
+    }
+
+    stato = {
+      settimanaChiave: chiaveProssima,
+      assegnazioni: avanzaRotazione_(stato.assegnazioni, esecutori),
+      completati: {},
+      storicoSettimana: nuovoStorico
+    };
+  }
+
+  props.setProperty(CHIAVE_STATO_TURNI, JSON.stringify(stato));
+  return stato;
+}
+
+function registraPuliziaSulFoglio_(stanza, persona, dataRif) {
+  var sh = SpreadsheetApp.openById(ID_LOGICA_PULIZIE).getSheets()[0];
+  var id = Utilities.getUuid().slice(0, 8);
+  var dt = dataRif || new Date();
+  var dataStr = Utilities.formatDate(dt, 'Europe/Rome', 'dd/MM/yyyy HH:mm:ss');
+  sh.appendRow([id, stanza, dataStr, persona]);
+}
+
+function confermaTurnoPulizia(stanza, chiHaFatto) {
+  var stato = sincronizzaStatoTurni_();
+  var assegnato = stato.assegnazioni[stanza];
+  var personaFinale = chiHaFatto || assegnato;
+
+  stato.completati[stanza] = {
+    chi: personaFinale,
+    data: formattaDataBreve(new Date()),
+    auto: false
+  };
+
+  PropertiesService.getScriptProperties().setProperty(CHIAVE_STATO_TURNI, JSON.stringify(stato));
+  registraPuliziaSulFoglio_(stanza, personaFinale, new Date());
+  return getDatiBacheca();
+}
+
+function getDatiBacheca() {
+  var shProdotti = SpreadsheetApp.openById(ID_PRODOTTI).getSheets()[0];
+  var shLogica   = SpreadsheetApp.openById(ID_LOGICA).getSheets()[0];
+  var shLogPul   = SpreadsheetApp.openById(ID_LOGICA_PULIZIE).getSheets()[0];
+
+  var righeProdotti = shProdotti.getDataRange().getValues();
+  var righeLogica   = shLogica.getDataRange().getValues();
+  var righeLogPul   = shLogPul.getDataRange().getValues();
+
+  var storicoAcquisti = {};
+  var cronologiaCompleta = [];
+
+  for (var i = 1; i < righeLogica.length; i++) {
+    var prod = String(righeLogica[i][2] || '').trim();
+    var chi  = String(righeLogica[i][3] || '').trim();
+    var data = formattaDataBreve(righeLogica[i][1]);
+    if (prod) {
+      if (!storicoAcquisti[prod]) {
+        storicoAcquisti[prod] = [];
+      }
+      var voce = { prodotto: prod, chi: chi || '—', data: data };
+      storicoAcquisti[prod].push(voce);
+      cronologiaCompleta.push(voce);
+    }
+  }
+
+  var listaProdotti = [];
+  for (var p = 1; p < righeProdotti.length; p++) {
+    var nomeProd = String(righeProdotti[p][0] || '').trim();
+    var catProd  = String(righeProdotti[p][1] || '').trim();
+    if (nomeProd) {
+      var stor = storicoAcquisti[nomeProd] || [];
+      var conteggio = stor.length;
+      var ultimiTre = stor.slice(-3).reverse();
+      listaProdotti.push({
+        nome: nomeProd,
+        categoria: catProd,
+        conteggio: conteggio,
+        ultimo: ultimiTre[0] || null,
+        ultimiTre: ultimiTre
+      });
+    }
+  }
+
+  var riepilogoConteggi = listaProdotti.slice().sort(function(a, b) {
+    return b.conteggio - a.conteggio;
+  });
+
+  var ultimoLogStanza = {};
+  for (var k = 1; k < righeLogPul.length; k++) {
+    var st   = String(righeLogPul[k][1] || '').trim();
+    var dt   = righeLogPul[k][2];
+    var pers = String(righeLogPul[k][3] || '').trim();
+    if (st) {
+      ultimoLogStanza[st] = {
+        chi: pers,
+        data: formattaDataBreve(dt)
+      };
+    }
+  }
+
+  var statoTurni = sincronizzaStatoTurni_();
+  var listaTurni = [];
+  for (var b = 0; b < BLOCCHI_PULIZIE.length; b++) {
+    var blocco = BLOCCHI_PULIZIE[b];
+    var assegnatoOra = statoTurni.assegnazioni[blocco] || PERSONE_PULIZIE[b];
+    var compOra = statoTurni.completati[blocco] || null;
+    var precSett = statoTurni.storicoSettimana[blocco] || 'Nessuno';
+    var ultLog = ultimoLogStanza[blocco] || null;
+
+    listaTurni.push({
+      blocco: blocco,
+      settimanaPrecedente: precSett,
+      assegnato: assegnatoOra,
+      fatto: !!compOra,
+      eseguitoDa: compOra ? compOra.chi : null,
+      dataFatto: compOra ? compOra.data : (ultLog ? ultLog.data : '')
+    });
+  }
+
+  return {
+    versione: VERSIONE_APP,
+    urlApp: ScriptApp.getService().getUrl(),
+    coinquiliniSpesa: COINQUILINI_SPESA,
+    personePulizie: PERSONE_PULIZIE,
+    prodotti: listaProdotti,
+    riepilogoConteggi: riepilogoConteggi,
+    cronologiaRecente: cronologiaCompleta.slice(-30).reverse(),
+    turni: listaTurni,
+    meteo: getMeteoParma()
+  };
+}
+
+function registraAcquisto(prodotto, persona) {
+  var sh = SpreadsheetApp.openById(ID_LOGICA).getSheets()[0];
+  var id = Utilities.getUuid().slice(0, 8);
+  var dataStr = Utilities.formatDate(new Date(), 'Europe/Rome', 'dd/MM/yyyy HH:mm:ss');
+  sh.appendRow([id, dataStr, prodotto, persona]);
+  return getDatiBacheca();
+}
+
+function registraPulizia(stanza, persona) {
+  return confermaTurnoPulizia(stanza, persona);
+}
+
+function formattaDataBreve(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, 'Europe/Rome', 'dd/MM');
+  }
+  var s = String(val);
+  return s.length >= 5 ? s.slice(0, 5) : s;
+}
+
+function getMeteoParma() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get('meteo_parma_v2');
+  if (cached) {
+    return JSON.parse(cached);
+  }
+
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=44.8015&longitude=10.3279&current_weather=true';
+  try {
+    var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (resp.getResponseCode() !== 200) {
+      return { testo: 'Parma' };
+    }
+    var json = JSON.parse(resp.getContentText());
+    var cw = json.current_weather || {};
+    var temp = (typeof cw.temperature === 'number') ? Math.round(cw.temperature) + '°C' : '';
+    var desc = traduciCodiceMeteo(cw.weathercode);
+    var out = {
+      testo: (temp ? temp + ' • ' : '') + desc + ' • Parma'
+    };
+    cache.put('meteo_parma_v2', JSON.stringify(out), 1800);
+    return out;
+  } catch (e) {
+    return { testo: 'Parma' };
+  }
+}
+
+function traduciCodiceMeteo(code) {
+  if (code === 0) return 'Sereno';
+  if (code === 1 || code === 2) return 'Poco nuvoloso';
+  if (code === 3) return 'Nuvoloso';
+  if (code === 45 || code === 48) return 'Nebbia';
+  if (code >= 51 && code <= 67) return 'Pioggia';
+  if (code >= 71 && code <= 77) return 'Neve';
+  if (code >= 80 && code <= 82) return 'Rovesci';
+  if (code >= 95) return 'Temporale';
+  return 'Variabile';
+}
