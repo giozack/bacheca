@@ -12,10 +12,14 @@
       overflow: hidden;
       background: #eef2ff;
     }
-    iframe {
+    #frame-bacheca {
+      position: fixed;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
-      margin-top: 0;
+      margin: 0;
+      padding: 0;
       border: none;
       display: block;
     }
@@ -23,7 +27,6 @@
 </head>
 <body>
   <iframe id="frame-bacheca" src="https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec"></iframe>
-
   <script>
     var BASE_URL = "https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec";
     window.addEventListener('message', function(event) {
