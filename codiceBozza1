@@ -5,12 +5,21 @@ var ID_PULIZIA        = '1kNBo8vvxJ3bopza2iGqtG5fmsRJORNFVqbP43LBkJJM';
 var ID_LOGICA_PULIZIE = '1TDCcJzDmFBA2uGzis-QA44pw6MX8YOW__VVhL1AUmIM';
 
 // Cambia questo valore ogni volta che pubblichi una nuova versione
-var VERSIONE_APP = 'franco';
+var VERSIONE_APP = 'marcobDefinitiva';
+var MAX_RIGHE_LOG_PULIZIE = 250;
+var MAX_RIGHE_LOG_SPESA   = 400;
 
 var COINQUILINI_SPESA  = ['Giovanni', 'Elsi', 'Beatrice', 'Giulia'];
 var PERSONE_PULIZIE    = ['Giovanni', 'Beatrice', 'Giulia'];
 var BLOCCHI_PULIZIE    = ['Bagno', 'Cucina', 'Corridoio e Lavanderia'];
 var CHIAVE_STATO_TURNI = 'stato_turni_v1';
+var CHIAVE_MESSAGGI    = 'messaggi_casa_v2';
+
+var GIORNI_IT = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+var GIORNI_CAP = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+var MESI_IT   = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+var MAX_MESSAGGI = 6;
+var GIORNI_VITA_MESSAGGI = 30;
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
@@ -18,9 +27,11 @@ function doGet() {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+/* ===================== UTILITA' DATE ===================== */
+
 function getLunediCorrente_(rifDate) {
   var d = rifDate ? new Date(rifDate.getTime()) : new Date();
-  var diff = (d.getDay() + 6) % 7; // Lun = 0 ... Dom = 6
+  var diff = (d.getDay() + 6) % 7;
   var lun = new Date(d.getFullYear(), d.getMonth(), d.getDate() - diff);
   lun.setHours(0, 0, 0, 0);
   return lun;
@@ -29,6 +40,25 @@ function getLunediCorrente_(rifDate) {
 function chiaveLunedi_(lunDate) {
   return Utilities.formatDate(lunDate, 'Europe/Rome', 'yyyy-MM-dd');
 }
+
+function due_(n) {
+  return ('0' + n).slice(-2);
+}
+
+function parseDataFoglio_(val) {
+  if (val instanceof Date && !isNaN(val.getTime())) return val;
+  var s = String(val || '').trim();
+  if (!s) return null;
+  var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) {
+    var anno = Number(m[3]);
+    if (anno < 100) anno += 2000;
+    return new Date(anno, Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0));
+  }
+  return null;
+}
+
+/* ===================== TURNI PULIZIE ===================== */
 
 function statoInizialeTurni_(chiaveLun) {
   return {
@@ -96,7 +126,10 @@ function sincronizzaStatoTurni_() {
   var stato = raw ? JSON.parse(raw) : statoInizialeTurni_(chiaveAttuale);
   if (!stato.assegnazioni) stato = statoInizialeTurni_(chiaveAttuale);
 
+  var modificato = !raw;
+
   while (stato.settimanaChiave < chiaveAttuale) {
+    modificato = true;
     var parti = stato.settimanaChiave.split('-');
     var lunStato = new Date(Number(parti[0]), Number(parti[1]) - 1, Number(parti[2]));
     var prossimoLun = new Date(lunStato.getFullYear(), lunStato.getMonth(), lunStato.getDate() + 7);
@@ -128,7 +161,9 @@ function sincronizzaStatoTurni_() {
     };
   }
 
-  props.setProperty(CHIAVE_STATO_TURNI, JSON.stringify(stato));
+  if (modificato) {
+    props.setProperty(CHIAVE_STATO_TURNI, JSON.stringify(stato));
+  }
   return stato;
 }
 
@@ -147,7 +182,7 @@ function confermaTurnoPulizia(stanza, chiHaFatto) {
 
   stato.completati[stanza] = {
     chi: personaFinale,
-    data: formattaDataBreve(new Date()),
+    data: formattaDataGiornoMese(new Date()),
     auto: false
   };
 
@@ -155,6 +190,52 @@ function confermaTurnoPulizia(stanza, chiHaFatto) {
   registraPuliziaSulFoglio_(stanza, personaFinale, new Date());
   return getDatiBacheca();
 }
+
+function registraPulizia(stanza, persona) {
+  return confermaTurnoPulizia(stanza, persona);
+}
+
+/* ===================== SPESA ===================== */
+
+function aggiungiProdottoBacheca(nome, categoria) {
+  var pulitoNome = String(nome || '').trim().substring(0, 40);
+  var pulitaCat = String(categoria || 'Altro').trim();
+  if (pulitaCat !== 'Cucina' && pulitaCat !== 'Bagno') pulitaCat = 'Altro';
+  if (!pulitoNome) return getDatiBacheca();
+
+  var shProdotti = SpreadsheetApp.openById(ID_PRODOTTI).getSheets()[0];
+  var righe = shProdotti.getDataRange().getValues();
+  for (var i = 1; i < righe.length; i++) {
+    if (String(righe[i][0] || '').trim().toLowerCase() === pulitoNome.toLowerCase()) {
+      return getDatiBacheca();
+    }
+  }
+  shProdotti.appendRow([pulitoNome, pulitaCat]);
+  return getDatiBacheca();
+}
+
+function eliminaProdottoBacheca(nome) {
+  var target = String(nome || '').trim().toLowerCase();
+  if (!target) return getDatiBacheca();
+  var shProdotti = SpreadsheetApp.openById(ID_PRODOTTI).getSheets()[0];
+  var righe = shProdotti.getDataRange().getValues();
+  for (var i = righe.length - 1; i >= 1; i--) {
+    if (String(righe[i][0] || '').trim().toLowerCase() === target) {
+      shProdotti.deleteRow(i + 1);
+    }
+  }
+  return getDatiBacheca();
+}
+
+function registraAcquisto(prodotto, persona) {
+  var sh = SpreadsheetApp.openById(ID_LOGICA).getSheets()[0];
+  var id = Utilities.getUuid().slice(0, 8);
+  var dataStr = Utilities.formatDate(new Date(), 'Europe/Rome', 'dd/MM/yyyy HH:mm:ss');
+  sh.appendRow([id, dataStr, prodotto, persona]);
+  return getDatiBacheca();
+}
+
+/* ===================== DATI PRINCIPALI ===================== */
 
 function getDatiBacheca() {
   var shProdotti = SpreadsheetApp.openById(ID_PRODOTTI).getSheets()[0];
@@ -168,7 +249,8 @@ function getDatiBacheca() {
   var storicoAcquisti = {};
   var cronologiaCompleta = [];
 
-  for (var i = 1; i < righeLogica.length; i++) {
+  var startLogSpesa = Math.max(1, righeLogica.length - MAX_RIGHE_LOG_SPESA);
+  for (var i = startLogSpesa; i < righeLogica.length; i++) {
     var prod = String(righeLogica[i][2] || '').trim();
     var chi  = String(righeLogica[i][3] || '').trim();
     var data = formattaDataBreve(righeLogica[i][1]);
@@ -183,19 +265,56 @@ function getDatiBacheca() {
   }
 
   var listaProdotti = [];
+  var vistiProdotti = {};
   for (var p = 1; p < righeProdotti.length; p++) {
     var nomeProd = String(righeProdotti[p][0] || '').trim();
     var catProd  = String(righeProdotti[p][1] || '').trim();
-    if (nomeProd) {
+    var chiaveProd = nomeProd.toLowerCase();
+    if (nomeProd && !vistiProdotti[chiaveProd]) {
+      vistiProdotti[chiaveProd] = true;
       var stor = storicoAcquisti[nomeProd] || [];
       var conteggio = stor.length;
       var ultimiTre = stor.slice(-3).reverse();
+
+      var conteggioPersone = {};
+      var campione = '';
+      var volteCampione = 0;
+      for (var s = 0; s < stor.length; s++) {
+        var nomeChi = stor[s].chi;
+        if (nomeChi && nomeChi !== '—') {
+          conteggioPersone[nomeChi] = (conteggioPersone[nomeChi] || 0) + 1;
+          if (conteggioPersone[nomeChi] > volteCampione) {
+            volteCampione = conteggioPersone[nomeChi];
+            campione = nomeChi;
+          }
+        }
+      }
+
+      var giroMinimo = Infinity;
+      for (var c = 0; c < COINQUILINI_SPESA.length; c++) {
+        var nPers = COINQUILINI_SPESA[c];
+        var vPers = conteggioPersone[nPers] || 0;
+        if (vPers < giroMinimo) giroMinimo = vPers;
+      }
+      var mancanti = [];
+      if (conteggio > 0) {
+        for (var c2 = 0; c2 < COINQUILINI_SPESA.length; c2++) {
+          var nomeP = COINQUILINI_SPESA[c2];
+          if ((conteggioPersone[nomeP] || 0) === giroMinimo) {
+            mancanti.push(nomeP);
+          }
+        }
+      }
+
       listaProdotti.push({
         nome: nomeProd,
         categoria: catProd,
         conteggio: conteggio,
+        campione: campione,
+        volteCampione: volteCampione,
         ultimo: ultimiTre[0] || null,
-        ultimiTre: ultimiTre
+        ultimiTre: ultimiTre,
+        mancanti: mancanti
       });
     }
   }
@@ -205,23 +324,53 @@ function getDatiBacheca() {
   });
 
   var ultimoLogStanza = {};
-  for (var k = 1; k < righeLogPul.length; k++) {
-    var st   = String(righeLogPul[k][1] || '').trim();
-    var dt   = righeLogPul[k][2];
-    var pers = String(righeLogPul[k][3] || '').trim();
-    if (st) {
-      ultimoLogStanza[st] = {
-        chi: pers,
-        data: formattaDataBreve(dt)
-      };
+  var cronologiaPulizie = [];
+  var startLogPul = Math.max(1, righeLogPul.length - MAX_RIGHE_LOG_PULIZIE);
+  for (var k = startLogPul; k < righeLogPul.length; k++) {
+    var st    = String(righeLogPul[k][1] || '').trim();
+    var dtRaw = righeLogPul[k][2];
+    var pers  = String(righeLogPul[k][3] || '').trim();
+    if (!st) continue;
+
+    var dt = parseDataFoglio_(dtRaw);
+    var dataFormattata = formattaDataGiornoMese(dtRaw);
+
+    ultimoLogStanza[st] = { chi: pers, data: dataFormattata };
+
+    var voceP = {
+      stanza: st,
+      chi: pers || '—',
+      data: dataFormattata,
+      ts: dt ? dt.getTime() : 0,
+      meseChiave: '',
+      meseNome: '',
+      settimanaChiave: '',
+      settimanaEtichetta: ''
+    };
+
+    if (dt) {
+      var lun = getLunediCorrente_(dt);
+      var dom = new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + 6);
+      voceP.meseChiave = dt.getFullYear() + '-' + due_(dt.getMonth() + 1);
+      voceP.meseNome = MESI_IT[dt.getMonth()] + ' ' + dt.getFullYear();
+      voceP.settimanaChiave = chiaveLunedi_(lun);
+      voceP.settimanaEtichetta = due_(lun.getDate()) + '/' + due_(lun.getMonth() + 1) +
+        ' – ' + due_(dom.getDate()) + '/' + due_(dom.getMonth() + 1);
     }
+    cronologiaPulizie.push(voceP);
   }
+
+  for (var z = 0; z < cronologiaPulizie.length; z++) cronologiaPulizie[z].ordine = z;
+  cronologiaPulizie.sort(function(a, b) {
+    if (b.ts !== a.ts) return b.ts - a.ts;
+    return b.ordine - a.ordine;
+  });
 
   var statoTurni = sincronizzaStatoTurni_();
   var listaTurni = [];
-  for (var b = 0; b < BLOCCHI_PULIZIE.length; b++) {
-    var blocco = BLOCCHI_PULIZIE[b];
-    var assegnatoOra = statoTurni.assegnazioni[blocco] || PERSONE_PULIZIE[b];
+  for (var bb = 0; bb < BLOCCHI_PULIZIE.length; bb++) {
+    var blocco = BLOCCHI_PULIZIE[bb];
+    var assegnatoOra = statoTurni.assegnazioni[blocco] || PERSONE_PULIZIE[bb];
     var compOra = statoTurni.completati[blocco] || null;
     var precSett = statoTurni.storicoSettimana[blocco] || 'Nessuno';
     var ultLog = ultimoLogStanza[blocco] || null;
@@ -245,21 +394,14 @@ function getDatiBacheca() {
     riepilogoConteggi: riepilogoConteggi,
     cronologiaRecente: cronologiaCompleta.slice(-30).reverse(),
     turni: listaTurni,
-    meteo: getMeteoParma()
+    cronologiaPulizie: cronologiaPulizie.slice(0, 150),
+    meteo: getMeteoParma(),
+    meteoDettagli: getMeteoParmaDettagli_(),
+    messaggiCasa: getMessaggiCasa_()
   };
 }
 
-function registraAcquisto(prodotto, persona) {
-  var sh = SpreadsheetApp.openById(ID_LOGICA).getSheets()[0];
-  var id = Utilities.getUuid().slice(0, 8);
-  var dataStr = Utilities.formatDate(new Date(), 'Europe/Rome', 'dd/MM/yyyy HH:mm:ss');
-  sh.appendRow([id, dataStr, prodotto, persona]);
-  return getDatiBacheca();
-}
-
-function registraPulizia(stanza, persona) {
-  return confermaTurnoPulizia(stanza, persona);
-}
+/* ===================== DATE FORMATTATE ===================== */
 
 function formattaDataBreve(val) {
   if (!val) return '';
@@ -270,11 +412,25 @@ function formattaDataBreve(val) {
   return s.length >= 5 ? s.slice(0, 5) : s;
 }
 
+function formattaDataGiornoMese(val) {
+  if (!val) return '';
+  var dt = parseDataFoglio_(val);
+  if (!dt) {
+    var s = String(val).trim();
+    var m = s.match(/^(\d{1,2})\/(\d{1,2})/);
+    if (m) dt = new Date(new Date().getFullYear(), Number(m[2]) - 1, Number(m[1]));
+  }
+  if (!dt || isNaN(dt.getTime())) return formattaDataBreve(val);
+  return GIORNI_IT[dt.getDay()] + ' ' + due_(dt.getDate()) + '/' + due_(dt.getMonth() + 1);
+}
+
+/* ===================== METEO ===================== */
+
 function getMeteoParma() {
   var cache = CacheService.getScriptCache();
-  var cached = cache.get('meteo_parma_v2');
+  var cached = cache.get('meteo_parma_v4');
   if (cached) {
-    return JSON.parse(cached);
+    try { return JSON.parse(cached); } catch (e0) {}
   }
 
   var url = 'https://api.open-meteo.com/v1/forecast?latitude=44.8015&longitude=10.3279&current_weather=true';
@@ -285,12 +441,14 @@ function getMeteoParma() {
     }
     var json = JSON.parse(resp.getContentText());
     var cw = json.current_weather || {};
-    var temp = (typeof cw.temperature === 'number') ? Math.round(cw.temperature) + '°C' : '';
+    var temp = (typeof cw.temperature === 'number' && !isNaN(cw.temperature)) ? Math.round(cw.temperature) + '°C' : '';
     var desc = traduciCodiceMeteo(cw.weathercode);
     var out = {
       testo: (temp ? temp + ' • ' : '') + desc + ' • Parma'
     };
-    cache.put('meteo_parma_v2', JSON.stringify(out), 1800);
+    if (temp) {
+      cache.put('meteo_parma_v4', JSON.stringify(out), 1800);
+    }
     return out;
   } catch (e) {
     return { testo: 'Parma' };
@@ -307,4 +465,203 @@ function traduciCodiceMeteo(code) {
   if (code >= 80 && code <= 82) return 'Rovesci';
   if (code >= 95) return 'Temporale';
   return 'Variabile';
+}
+
+function estraiOraIso_(isoStr) {
+  var s = String(isoStr || '');
+  var idx = s.indexOf('T');
+  return (idx !== -1 && s.length >= idx + 6) ? s.slice(idx + 1, idx + 6) : '--:--';
+}
+
+function nomeGiornoDaIso_(isoDate, offsetIdx) {
+  if (offsetIdx === 1) return 'Domani';
+  var p = String(isoDate || '').split('-');
+  if (p.length === 3) {
+    var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    if (!isNaN(dt.getTime())) return GIORNI_CAP[dt.getDay()];
+  }
+  return 'Giorno +' + offsetIdx;
+}
+
+function getMeteoParmaDettagli_() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get('meteo_parma_dett_v5');
+  if (cached) {
+    try { return JSON.parse(cached); } catch (e0) {}
+  }
+  try {
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=44.8015&longitude=10.3279'
+      + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code'
+      + '&hourly=temperature_2m,weather_code'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'
+      + '&timezone=Europe%2FRome&forecast_days=4';
+    var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (resp.getResponseCode() !== 200) {
+      return {};
+    }
+    var res = JSON.parse(resp.getContentText());
+    var cur = res.current || {};
+    var hr  = res.hourly || {};
+    var day = res.daily || {};
+
+    var minArr  = day.temperature_2m_min || [];
+    var maxArr  = day.temperature_2m_max || [];
+    var probArr = day.precipitation_probability_max || [];
+    var codeArr = day.weather_code || [];
+    var timeArr = day.time || [];
+    var sunrArr = day.sunrise || [];
+    var sunsArr = day.sunset || [];
+
+    var tempNum = (typeof cur.temperature_2m === 'number') ? Math.round(cur.temperature_2m) : null;
+    var percNum = (typeof cur.apparent_temperature === 'number') ? Math.round(cur.apparent_temperature) : null;
+    var min0    = (typeof minArr[0] === 'number') ? Math.round(minArr[0]) : null;
+    var max0    = (typeof maxArr[0] === 'number') ? Math.round(maxArr[0]) : null;
+    var prob0   = (typeof probArr[0] === 'number') ? probArr[0] : 0;
+    var vento0  = (typeof cur.wind_speed_10m === 'number') ? Math.round(cur.wind_speed_10m) : 0;
+    var code0   = (typeof cur.weather_code === 'number') ? cur.weather_code : -1;
+
+    var consiglio = 'Giornata tranquilla a Parma';
+    if (prob0 >= 50 || (code0 >= 51 && code0 <= 99)) consiglio = 'Ombrello a portata di mano';
+    else if (vento0 >= 25) consiglio = 'Giornata ventosa, copriti bene';
+    else if (tempNum !== null && percNum !== null && percNum <= tempNum - 3) consiglio = 'Più fresco di quanto sembri';
+    else if (tempNum !== null && tempNum <= 6) consiglio = 'Fa freddo, serve giacca pesante';
+    else if (tempNum !== null && tempNum >= 28) consiglio = 'Caldo a Parma, resta idratato';
+
+    var hTemp = hr.temperature_2m || [];
+    var hCode = hr.weather_code || [];
+    var fasceDef = [
+      { idx: 9,  label: 'Mattina',    ora: '09:00' },
+      { idx: 15, label: 'Pomeriggio', ora: '15:00' },
+      { idx: 21, label: 'Sera',       ora: '21:00' }
+    ];
+    var fasce = [];
+    for (var f = 0; f < fasceDef.length; f++) {
+      var fd = fasceDef[f];
+      fasce.push({
+        label: fd.label,
+        ora: fd.ora,
+        temp: (typeof hTemp[fd.idx] === 'number') ? (Math.round(hTemp[fd.idx]) + '°') : '--°',
+        cond: (typeof hCode[fd.idx] === 'number') ? traduciCodiceMeteo(hCode[fd.idx]) : 'Sereno'
+      });
+    }
+
+    var prossimiGiorni = [];
+    for (var g = 1; g <= 3; g++) {
+      if (g < timeArr.length) {
+        prossimiGiorni.push({
+          giorno: nomeGiornoDaIso_(timeArr[g], g),
+          cond: (typeof codeArr[g] === 'number') ? traduciCodiceMeteo(codeArr[g]) : '—',
+          min: (typeof minArr[g] === 'number') ? (Math.round(minArr[g]) + '°') : '--°',
+          max: (typeof maxArr[g] === 'number') ? (Math.round(maxArr[g]) + '°') : '--°',
+          pioggia: (typeof probArr[g] === 'number') ? (probArr[g] + '%') : '--%'
+        });
+      }
+    }
+
+    var out = {
+      tempAttuale: (tempNum !== null) ? (tempNum + '°C') : '--°C',
+      tempNum: tempNum,
+      percepita: (percNum !== null) ? (percNum + '°C') : '--°C',
+      condizione: (code0 !== -1) ? traduciCodiceMeteo(code0) : 'Parma',
+      umiditaOggi: (typeof cur.relative_humidity_2m === 'number') ? Math.round(cur.relative_humidity_2m) + '%' : '--%',
+      ventoOggi: vento0 + ' km/h',
+      minOggi: (min0 !== null) ? (min0 + '°') : '--°',
+      maxOggi: (max0 !== null) ? (max0 + '°') : '--°',
+      minNum: min0,
+      maxNum: max0,
+      probPioggiaOggi: prob0 + '%',
+      alba: estraiOraIso_(sunrArr[0]),
+      tramonto: estraiOraIso_(sunsArr[0]),
+      consiglio: consiglio,
+      fasce: fasce,
+      prossimiGiorni: prossimiGiorni
+    };
+
+    if (tempNum !== null) {
+      cache.put('meteo_parma_dett_v5', JSON.stringify(out), 1800);
+    }
+    return out;
+  } catch (e) {
+    return {};
+  }
+}
+
+/* ===================== MESSAGGI ===================== */
+
+function getMessaggiCasa_() {
+  var props = PropertiesService.getScriptProperties();
+  var raw = props.getProperty(CHIAVE_MESSAGGI);
+  if (!raw) return [];
+  try {
+    var arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    var limiteMs = Date.now() - (GIORNI_VITA_MESSAGGI * 24 * 60 * 60 * 1000);
+    var filtrati = [];
+    var modificato = false;
+    for (var i = 0; i < arr.length; i++) {
+      var m = arr[i];
+      var ts = m.createdAt || 0;
+      if (ts && ts < limiteMs) {
+        modificato = true;
+      } else {
+        filtrati.push(m);
+      }
+    }
+    if (modificato) {
+      props.setProperty(CHIAVE_MESSAGGI, JSON.stringify(filtrati));
+    }
+    return filtrati;
+  } catch (e) {
+    return [];
+  }
+}
+
+function salvaMessaggiCasa_(lista) {
+  PropertiesService.getScriptProperties().setProperty(CHIAVE_MESSAGGI, JSON.stringify(lista));
+}
+
+function aggiungiMessaggioCasa(testo, autore) {
+  var pulito = String(testo || '').trim().substring(0, 120);
+  if (pulito) {
+    var lista = getMessaggiCasa_();
+    var ora = Utilities.formatDate(new Date(), 'Europe/Rome', 'dd/MM HH:mm');
+    lista.unshift({
+      id: Utilities.getUuid().slice(0, 8),
+      testo: pulito,
+      autore: autore || 'Casa',
+      ora: ora,
+      createdAt: Date.now()
+    });
+    if (lista.length > MAX_MESSAGGI) lista = lista.slice(0, MAX_MESSAGGI);
+    salvaMessaggiCasa_(lista);
+  }
+  return getDatiBacheca();
+}
+
+function modificaMessaggioCasa(idMsg, nuovoTesto) {
+  var pulito = String(nuovoTesto || '').trim().substring(0, 120);
+  if (pulito) {
+    var lista = getMessaggiCasa_();
+    var ora = Utilities.formatDate(new Date(), 'Europe/Rome', 'dd/MM HH:mm');
+    for (var i = 0; i < lista.length; i++) {
+      if (lista[i].id === idMsg) {
+        lista[i].testo = pulito;
+        lista[i].ora = ora;
+        lista[i].modificato = true;
+        break;
+      }
+    }
+    salvaMessaggiCasa_(lista);
+  }
+  return getDatiBacheca();
+}
+
+function eliminaMessaggioCasa(idMsg) {
+  var lista = getMessaggiCasa_();
+  var filtrata = [];
+  for (var i = 0; i < lista.length; i++) {
+    if (lista[i].id !== idMsg) filtrata.push(lista[i]);
+  }
+  salvaMessaggiCasa_(filtrata);
+  return getDatiBacheca();
 }
