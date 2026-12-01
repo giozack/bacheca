@@ -26,30 +26,10 @@
       border: none;
       z-index: 1;
     }
-
-    #btn-fs {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      z-index: 99999;
-      -webkit-transform: translateZ(0);
-      transform: translateZ(0);
-      width: 34px;
-      height: 30px;
-      background: rgba(255, 255, 255, 0.68);
-      border: 1px solid rgba(148, 163, 184, 0.5);
-      border-radius: 10px;
-      color: #1e293b;
-      font-size: 16px;
-      font-weight: 800;
-      line-height: 1;
-      cursor: pointer;
-    }
   </style>
 </head>
 <body>
-  <button id="btn-fs" onclick="toggleFullscreen()" title="Schermo intero">⛶</button>
-  <iframe id="frame-bacheca" src="https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec"></iframe>
+  <iframe id="frame-bacheca" allowfullscreen webkitallowfullscreen src="https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec"></iframe>
 
   <script>
     var BASE_URL = "https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec";
@@ -60,27 +40,8 @@
       if (msg === 'RICARICA_BACHECA') {
         var fr = document.getElementById('frame-bacheca');
         if (fr) fr.src = BASE_URL + "?t=" + Date.now();
-      } else if (msg === 'STATO_HOME_VISIBILE') {
-        var btn = document.getElementById('btn-fs');
-        if (btn) btn.style.display = 'block';
-      } else if (msg === 'STATO_PANNELLO_APERTO') {
-        var btn2 = document.getElementById('btn-fs');
-        if (btn2) btn2.style.display = 'none';
-      } else if (msg === 'SCHERMO_INTERO') {
-        toggleFullscreen();
       }
     });
-
-    function toggleFullscreen() {
-      var el = document.documentElement;
-      if (!document.webkitFullscreenElement && !document.fullscreenElement) {
-        if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-        else if (el.requestFullscreen) el.requestFullscreen();
-      } else {
-        if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-        else if (document.exitFullscreen) document.exitFullscreen();
-      }
-    }
   </script>
 </body>
 </html>
