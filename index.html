@@ -26,18 +26,66 @@
       border: none;
       z-index: 1;
     }
+
+    #btn-fs {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      z-index: 9999;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(15, 23, 42, 0.55);
+      color: #ffffff;
+      font-size: 16px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #btn-fs:active {
+      opacity: 0.75;
+    }
   </style>
 </head>
 <body>
+  <button id="btn-fs" onclick="toggleSchermoIntero()" title="Schermo intero">⛶</button>
   <iframe id="frame-bacheca" allowfullscreen webkitallowfullscreen src="https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec"></iframe>
 
   <script>
     var BASE_URL = "https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec";
 
+    function toggleSchermoIntero() {
+      var doc = document;
+      var el = document.documentElement;
+      var isFull = !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement);
+      try {
+        if (!isFull) {
+          if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+          else if (el.requestFullscreen) el.requestFullscreen();
+          else if (el.mozRequestFullScreen) el.mozRequestFullScreen();
+        } else {
+          if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+          else if (doc.exitFullscreen) doc.exitFullscreen();
+          else if (doc.mozCancelFullScreen) doc.mozCancelFullScreen();
+        }
+      } catch (e) {}
+    }
+
     window.addEventListener('message', function(event) {
       if (!event || !event.data) return;
       var msg = typeof event.data === 'string' ? event.data : (event.data.tipo || '');
-      if (msg === 'RICARICA_BACHECA') {
+      var btn = document.getElementById('btn-fs');
+      if (msg === 'STATO_PANNELLO_APERTO') {
+        if (btn) btn.style.display = 'none';
+      } else if (msg === 'STATO_HOME_VISIBILE') {
+        if (btn) btn.style.display = 'flex';
+      } else if (msg === 'RICARICA_BACHECA') {
         var fr = document.getElementById('frame-bacheca');
         if (fr) fr.src = BASE_URL + "?t=" + Date.now();
       }
