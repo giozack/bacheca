@@ -4,1770 +4,2066 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
+    * { box-sizing: border-box; -webkit-box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+    html, body { height: 100%; }
     body {
-      margin: 0;
-      padding: 0;
-      color: #0f172a;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      height: 100vh;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      background: linear-gradient(135deg, #fbcfe8 0%, #c7d2fe 50%, #bae6fd 100%);
-      transition: box-shadow 0.4s ease, background 0.6s ease, color 0.4s ease;
+      margin: 0; padding: 0; color: #0f172a;
+      font-family: Roboto, 'Segoe UI', sans-serif;
+      overflow: hidden; display: flex; flex-direction: column;
+      background-color: #c7d2fe;
+      background-image: radial-gradient(rgba(15,23,42,0.08) 1px, transparent 1px), linear-gradient(145deg, #f9a8d4 0%, #a5b4fc 52%, #7dd3fc 100%);
+      background-size: 18px 18px, 100% 100%;
+    }
+    button { font-family: inherit; }
+    button:active { opacity: 0.85; }
+
+    body.fascia-mattina:not(.modalita-notte) { background-color: #bae6fd; background-image: radial-gradient(rgba(15,23,42,0.08) 1px, transparent 1px), linear-gradient(145deg, #fcd34d 0%, #7dd3fc 52%, #c4b5fd 100%); }
+    body.fascia-pomeriggio:not(.modalita-notte) { background-color: #93c5fd; background-image: radial-gradient(rgba(15,23,42,0.08) 1px, transparent 1px), linear-gradient(145deg, #60a5fa 0%, #a5b4fc 52%, #f472b6 100%); }
+    body.fascia-tramonto:not(.modalita-notte) { background-color: #fdba74; background-image: radial-gradient(rgba(15,23,42,0.09) 1px, transparent 1px), linear-gradient(145deg, #fb923c 0%, #f472b6 52%, #818cf8 100%); }
+    body.meteo-sereno.fascia-mattina:not(.modalita-notte) { background-color: #fde047; background-image: radial-gradient(rgba(120,53,15,0.1) 1px, transparent 1px), linear-gradient(145deg, #facc15 0%, #fde047 48%, #38bdf8 100%); }
+    body.meteo-sereno.fascia-pomeriggio:not(.modalita-notte) { background-color: #fcd34d; background-image: radial-gradient(rgba(120,53,15,0.1) 1px, transparent 1px), linear-gradient(145deg, #fbbf24 0%, #f472b6 52%, #60a5fa 100%); }
+    body.meteo-sereno.fascia-tramonto:not(.modalita-notte) { background-color: #fb923c; background-image: radial-gradient(rgba(124,45,18,0.12) 1px, transparent 1px), linear-gradient(145deg, #f97316 0%, #ec4899 52%, #6366f1 100%); }
+    body.meteo-nuvoloso:not(.modalita-notte) { background-color: #94a3b8; background-image: radial-gradient(rgba(15,23,42,0.11) 1px, transparent 1px), linear-gradient(145deg, #94a3b8 0%, #818cf8 52%, #34d399 100%); }
+    body.meteo-nuvoloso.fascia-tramonto:not(.modalita-notte) { background-color: #a78bfa; background-image: radial-gradient(rgba(15,23,42,0.11) 1px, transparent 1px), linear-gradient(145deg, #94a3b8 0%, #c084fc 52%, #fb923c 100%); }
+    body.meteo-pioggia:not(.modalita-notte) { background-color: #60a5fa; background-image: radial-gradient(rgba(15,23,42,0.12) 1px, transparent 1px), linear-gradient(145deg, #3b82f6 0%, #6366f1 52%, #64748b 100%); }
+    body.modalita-notte { background-color: #070b14; background-image: linear-gradient(155deg, #070b14 0%, #0f172a 55%, #1e1b4b 100%); background-size: 100% 100%; color: #e2e8f0; }
+    body.modalita-notte .btn-mini-sync, body.modalita-notte .badge-vista-home { background: rgba(30,41,59,0.82); border-color: rgba(129,140,248,0.35); color: #e2e8f0; }
+    body.modalita-notte .meteo-gradi-clean, body.modalita-notte #ora, body.modalita-notte .saluto-centrale { color: #f8fafc; }
+    body.modalita-notte .secondi-orologio { color: #818cf8; }
+    body.modalita-notte .meteo-stato-clean, body.modalita-notte #data { color: #94a3b8; }
+    body.modalita-notte #barra-bassa { background: rgba(15,23,42,0.9); border-top-color: rgba(51,65,85,0.75); }
+
+    /* ========== ANIMAZIONI LEGGERE ========== */
+    @-webkit-keyframes respiroSole { 0%,100% { -webkit-transform: scale(0.96); opacity: 0.72; } 50% { -webkit-transform: scale(1.05); opacity: 0.96; } }
+    @keyframes respiroSole { 0%,100% { transform: scale(0.96); opacity: 0.72; } 50% { transform: scale(1.05); opacity: 0.96; } }
+    @-webkit-keyframes derivaNuvola { 0% { -webkit-transform: translate3d(-24px,0,0); opacity: 0.55; } 100% { -webkit-transform: translate3d(28px,0,0); opacity: 0.82; } }
+    @keyframes derivaNuvola { 0% { transform: translate3d(-24px,0,0); opacity: 0.55; } 100% { transform: translate3d(28px,0,0); opacity: 0.82; } }
+    @-webkit-keyframes cadutaGoccia { 0% { -webkit-transform: translate3d(0,-24px,0); opacity: 0; } 15% { opacity: 0.72; } 85% { opacity: 0.6; } 100% { -webkit-transform: translate3d(-10px,600px,0); opacity: 0; } }
+    @keyframes cadutaGoccia { 0% { transform: translate3d(0,-24px,0); opacity: 0; } 15% { opacity: 0.72; } 85% { opacity: 0.6; } 100% { transform: translate3d(-10px,600px,0); opacity: 0; } }
+    @-webkit-keyframes saltoPuntini { 0%,80%,100% { opacity: 0.25; -webkit-transform: translateY(0); } 40% { opacity: 1; -webkit-transform: translateY(-3px); } }
+    @keyframes saltoPuntini { 0%,80%,100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+    @-webkit-keyframes lampeggioSveglia { 0%,100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.012); } }
+    @keyframes lampeggioSveglia { 0%,100% { transform: scale(1); } 50% { transform: scale(1.012); } }
+    @-webkit-keyframes lampeggioCursore { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+    @keyframes lampeggioCursore { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+    @-webkit-keyframes lampoConferma { 0% { -webkit-transform: scale(0.985); } 50% { -webkit-transform: scale(1.015); } 100% { -webkit-transform: scale(1); } }
+    @keyframes lampoConferma { 0% { transform: scale(0.985); } 50% { transform: scale(1.015); } 100% { transform: scale(1); } }
+
+    body.pannello-aperto .alone-sole,
+    body.pannello-aperto .nuvola-soffice,
+    body.pannello-aperto .goccia-pioggia,
+    body.pannello-aperto .cursore-lamp {
+      -webkit-animation-play-state: paused !important;
+      animation-play-state: paused !important;
     }
 
-    /* SFONDI PASTELLO PIU' NITIDI PER SCHERMI LCD DATATI */
-    body.meteo-sereno {
-      background: linear-gradient(135deg, #fde68a 0%, #fbcfe8 50%, #c7d2fe 100%);
-    }
-    body.meteo-nuvoloso {
-      background: linear-gradient(135deg, #c7d2fe 0%, #ddd6fe 50%, #a7f3d0 100%);
-    }
-    body.meteo-pioggia {
-      background: linear-gradient(135deg, #93c5fd 0%, #bae6fd 50%, #cbd5e1 100%);
-    }
+    /* ========== EFFETTI ATMOSFERICI ========== */
+    #layer-effetti-meteo { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 2; }
+    .orizzonte-strato { position: absolute; left: -8%; right: -8%; bottom: -36px; height: 140px; border-radius: 50% 50% 0 0 / 28px 28px 0 0; background: rgba(255,255,255,0.22); }
+    body.modalita-notte .orizzonte-strato { background: rgba(15,23,42,0.65); }
+    .alone-sole { display: none; position: absolute; top: -95px; right: -75px; width: 320px; height: 320px; border-radius: 999px; background: radial-gradient(circle, rgba(251,191,36,0.34) 0%, rgba(251,191,36,0) 70%); -webkit-animation: respiroSole 7s ease-in-out infinite; animation: respiroSole 7s ease-in-out infinite; }
+    body.meteo-sereno:not(.modalita-notte) .alone-sole { display: block; }
+    .nuvola-soffice { display: none; position: absolute; width: 340px; height: 110px; border-radius: 999px; background: rgba(255,255,255,0.38); -webkit-animation: derivaNuvola 20s ease-in-out infinite alternate; animation: derivaNuvola 20s ease-in-out infinite alternate; }
+    body.meteo-nuvoloso:not(.modalita-notte) .nuvola-soffice { display: block; }
+    .goccia-pioggia { display: none; position: absolute; top: -24px; width: 2px; height: 18px; border-radius: 999px; background: rgba(37,99,235,0.4); -webkit-animation: cadutaGoccia 1.4s linear infinite; animation: cadutaGoccia 1.4s linear infinite; }
+    body.meteo-pioggia:not(.modalita-notte) .goccia-pioggia { display: block; }
+    .alone-luna { display: none; position: absolute; top: 44px; right: 54px; width: 64px; height: 64px; border-radius: 999px; background: radial-gradient(circle at 35% 35%, rgba(248,250,252,0.9) 0%, rgba(199,210,254,0.4) 62%, rgba(129,140,248,0) 75%); }
+    body.modalita-notte .alone-luna { display: block; }
+    .stella-notte { display: none; position: absolute; width: 4px; height: 4px; border-radius: 999px; background: rgba(241,245,249,0.75); }
+    body.modalita-notte .stella-notte { display: block; }
 
-    /* MODALITA' NOTTE AUTOMATICA (22:30 - 07:00) */
-    body.modalita-notte {
-      background: linear-gradient(145deg, #090d16 0%, #111827 55%, #172033 100%);
-      color: #e2e8f0;
-    }
-    body.modalita-notte .btn-mini-sync {
-      color: #94a3b8;
-    }
-    body.modalita-notte .meteo-gradi-clean,
-    body.modalita-notte #ora {
-      color: #f1f5f9;
-    }
-    body.modalita-notte .meteo-stato-clean,
-    body.modalita-notte #data {
-      color: #94a3b8;
-    }
-    body.modalita-notte #barra-bassa {
-      background: rgba(15, 23, 42, 0.85);
-      border-top-color: rgba(51, 65, 85, 0.7);
-    }
-    body.modalita-notte .pill-turni-sospesi {
-      background: rgba(251, 191, 36, 0.16);
-      border-color: rgba(251, 191, 36, 0.4);
-      color: #fcd34d;
-    }
+    body.alone-aggiornamento { box-shadow: inset 0 0 0 5px #4f46e5; }
+    #banner-aggiornamento-top { display: none; position: fixed; top: 10px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); background: #4f46e5; color: #fff; padding: 10px 24px; border-radius: 999px; font-size: 16px; font-weight: 700; z-index: 70; white-space: nowrap; text-decoration: none; }
+    .puntini-anim span { display: inline-block; -webkit-animation: saltoPuntini 1.2s infinite; animation: saltoPuntini 1.2s infinite; }
+    .puntini-anim span:nth-child(2) { -webkit-animation-delay: 0.2s; animation-delay: 0.2s; }
+    .puntini-anim span:nth-child(3) { -webkit-animation-delay: 0.4s; animation-delay: 0.4s; }
 
-    body.alone-aggiornamento {
-      box-shadow: inset 0 0 0 6px #4f46e5, inset 0 0 42px rgba(79, 70, 229, 0.48);
-    }
-
-    #banner-aggiornamento-top {
-      display: none;
-      position: fixed;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: linear-gradient(120deg, #4f46e5 0%, #0284c7 100%);
-      color: #ffffff;
-      padding: 10px 24px;
-      border-radius: 999px;
-      font-size: 16px;
-      font-weight: 700;
-      z-index: 70;
-      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.35);
-      white-space: nowrap;
-      text-decoration: none;
-    }
-
-    .puntini-anim span {
-      display: inline-block;
-      animation: saltoPuntini 1.2s infinite;
-    }
-    .puntini-anim span:nth-child(2) { animation-delay: 0.2s; }
-    .puntini-anim span:nth-child(3) { animation-delay: 0.4s; }
-
-    @keyframes saltoPuntini {
-      0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
-      40% { opacity: 1; transform: translateY(-3px); }
-    }
-
-    /* SCHERMATA PRINCIPALE CENTRATA */
-    #home {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      padding: 14px 28px 10px 28px;
-      min-height: 0;
-    }
-
-    /* TUTTO A SINISTRA ACCANTO AL TASTO FULLSCREEN */
-    .top-mini-bar {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      padding-left: 34px;
-      min-height: 28px;
-      flex-shrink: 0;
-    }
+    /* ========== HOME ========== */
+    #home { position: relative; z-index: 5; flex: 1; display: flex; flex-direction: column; padding: 12px 24px 8px 24px; min-height: 0; }
+    .top-mini-bar { display: flex; align-items: center; justify-content: space-between; padding-left: 42px; min-height: 36px; flex-shrink: 0; }
+    .top-sx-gruppo, .top-dx-gruppo { display: flex; align-items: center; }
 
     .btn-mini-sync {
-      background: rgba(255, 255, 255, 0.45);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 10px;
-      padding: 5px 10px;
-      margin: 0 8px 0 0;
-      color: #1e293b;
+      background: linear-gradient(135deg, rgba(255,255,255,0.94) 0%, rgba(238,242,255,0.9) 100%);
+      border: 1px solid rgba(255,255,255,0.98);
+      border-radius: 14px;
+      padding: 7px 14px;
+      color: #0f172a;
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 800;
       display: inline-flex;
       align-items: center;
       cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.08);
+      margin-right: 8px;
     }
-    .btn-mini-sync svg {
-      margin-right: 6px;
-    }
-
-    .badge-notte {
-      display: none;
-      font-size: 12px;
-      font-weight: 700;
-      color: #94a3b8;
-      background: rgba(30, 41, 59, 0.75);
-      border: 1px solid rgba(71, 85, 105, 0.6);
-      padding: 4px 10px;
+    .btn-mini-sync svg { margin-right: 6px; }
+    .badge-vista-home {
+      background: rgba(255,255,255,0.78);
+      border: 1px solid rgba(255,255,255,0.95);
       border-radius: 999px;
-    }
-    body.modalita-notte .badge-notte {
-      display: inline-block;
-    }
-
-    .centro-orologio {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      cursor: pointer;
-      min-height: 0;
+      padding: 5px 12px;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 800;
     }
 
-    .meteo-sopra-ora {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 10px;
-    }
+    .badge-notte { display: none; font-size: 12px; font-weight: 700; color: #94a3b8; background: rgba(30,41,59,0.75); border: 1px solid rgba(71,85,105,0.6); padding: 4px 10px; border-radius: 999px; }
+    body.modalita-notte .badge-notte { display: inline-block; }
 
-    .meteo-ico-clean {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-right: 12px;
-      color: #d97706;
-    }
-    .meteo-ico-clean.nuvola  { color: #0284c7; }
+    .vista-rotante { display: none; flex: 1; min-height: 0; align-items: center; justify-content: center; padding: 6px 0; }
+    .vista-rotante.attiva { display: flex; }
+
+    .centro-orologio { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 0; }
+    .saluto-centrale { font-size: 23px; font-weight: 800; color: #1e293b; margin-bottom: 8px; }
+    .meteo-sopra-ora { display: inline-flex; align-items: center; justify-content: center; margin-bottom: 8px; background: rgba(255,255,255,0.72); padding: 6px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.92); cursor: pointer; box-shadow: 0 4px 10px rgba(15,23,42,0.06); }
+    body.modalita-notte .meteo-sopra-ora { background: rgba(15,23,42,0.72); border-color: rgba(148,163,184,0.28); }
+    .meteo-ico-clean { display: inline-flex; align-items: center; justify-content: center; margin-right: 10px; color: #d97706; }
+    .meteo-ico-clean.nuvola { color: #0284c7; }
     .meteo-ico-clean.pioggia { color: #2563eb; }
+    .meteo-gradi-clean { font-size: 32px; font-weight: 800; color: #0f172a; margin-right: 8px; }
+    .meteo-stato-clean { font-size: 19px; font-weight: 700; color: #334155; }
+    .riga-ora-espressiva { display: inline-flex; align-items: baseline; justify-content: center; cursor: pointer; }
+    #ora { font-size: 138px; font-weight: 800; line-height: 0.92; letter-spacing: -5px; color: #0f172a; }
+    .secondi-orologio { font-size: 32px; font-weight: 800; color: #4f46e5; margin-left: 10px; min-width: 52px; text-align: left; }
+    #data { font-size: 25px; color: #1e293b; margin-top: 10px; text-transform: capitalize; font-weight: 700; }
+    .riga-pill-home { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; margin-top: 12px; }
+    .pill-turni-sospesi, .banner-nota-home, #batteria-alert, #pill-timer-home { display: none; margin: 4px 6px; padding: 7px 15px; border-radius: 999px; font-size: 15px; font-weight: 800; cursor: pointer; border: none; }
+    .pill-turni-sospesi { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; }
+    .banner-nota-home { background: rgba(255,255,255,0.92); border: 1px solid #c7d2fe; color: #3730a3; max-width: 520px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #pill-timer-home { background: #0f172a; border: 2px solid #38bdf8; color: #ffffff; }
+    .batt-bassa { background: #fef2f2; color: #b91c1c; border: 2px solid #fca5a5; cursor: default; }
+    body.modalita-notte .pill-turni-sospesi { background: rgba(251,191,36,0.16); border-color: rgba(251,191,36,0.4); color: #fcd34d; }
 
-    .meteo-gradi-clean {
-      font-size: 36px;
-      font-weight: 800;
-      color: #0f172a;
-      letter-spacing: -0.5px;
-      margin-right: 10px;
-    }
-
-    .meteo-stato-clean {
-      font-size: 22px;
-      font-weight: 700;
-      color: #334155;
-    }
-
-    #ora {
-      font-size: 152px;
-      font-weight: 800;
-      line-height: 0.92;
-      letter-spacing: -5px;
-      color: #0f172a;
-    }
-
-    #data {
-      font-size: 26px;
-      color: #334155;
-      margin-top: 14px;
-      text-transform: capitalize;
-      font-weight: 700;
-    }
-
-    .riga-pill-home {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      margin-top: 16px;
-    }
-
-    .pill-turni-sospesi {
-      display: none;
-      margin: 4px 6px;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 15px;
-      font-weight: 700;
-      background: rgba(254, 243, 199, 0.95);
-      border: 1px solid #f59e0b;
-      color: #92400e;
-      cursor: pointer;
-    }
-
-    #batteria-alert {
-      display: none;
-      margin: 4px 6px;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 15px;
-      font-weight: 700;
-    }
-    .batt-bassa { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-    .batt-alta  { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
-
-    /* BARRA PULSANTI IN BASSO EQUILIBRATA */
-    #barra-bassa {
-      display: flex;
-      justify-content: center;
-      padding: 12px 26px 16px 26px;
-      background: rgba(255, 255, 255, 0.55);
-      border-top: 1px solid rgba(148, 163, 184, 0.45);
-    }
-
-    .wrap-btns-bassi {
-      display: flex;
-      width: 100%;
-      max-width: 760px;
-    }
-
-    .btn-main {
-      flex: 1;
-      padding: 15px 20px;
-      font-size: 20px;
-      font-weight: 800;
-      border: none;
-      border-radius: 18px;
-      color: #fff;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
-    }
-    .btn-main svg {
-      margin-right: 10px;
-      flex-shrink: 0;
-    }
-
-    button:active { opacity: 0.88; transform: scale(0.99); }
-    #btn-pulizie {
-      background: linear-gradient(135deg, #0d9488 0%, #059669 100%);
-      margin-right: 16px;
-    }
-    #btn-spesa {
-      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-    }
-
-    /* MINI DASHBOARD SISTEMA DIETRO L'OROLOGIO */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(15, 23, 42, 0.45);
-      z-index: 45;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-    }
-
-    .modal-box {
+    /* ========== VISTA 1: METEO RICCO + COLORI NITIDI ========== */
+    .meteo-dashboard-wrap { width: 100%; max-width: 950px; height: 100%; max-height: 404px; display: flex; align-items: stretch; }
+    .meteo-col-oggi {
+      flex: 1.55;
       background: #ffffff;
-      color: #0f172a;
-      border: 2px solid #e2e8f0;
-      border-radius: 24px;
-      padding: 20px 22px;
-      max-width: 540px;
-      width: 100%;
-      max-height: 88vh;
-      overflow-y: auto;
-      text-align: center;
-      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.22);
-    }
-
-    .dash-sistema-box {
-      background: linear-gradient(145deg, #f8fafc 0%, #eef2ff 100%);
-      border-color: #c7d2fe;
-    }
-
-    .dash-grid-stat {
-      display: flex;
-      flex-wrap: wrap;
-      margin: 12px -4px 14px -4px;
-      text-align: left;
-    }
-
-    .stat-pill-box {
-      width: calc(50% - 8px);
-      margin: 0 4px 8px 4px;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 10px 12px;
-    }
-    .stat-label { font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; }
-    .stat-val   { font-size: 17px; font-weight: 800; color: #0f172a; margin-top: 3px; }
-
-    /* PANNELLI INTERATTIVI */
-    .pannello {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(135deg, #fbcfe8 0%, #c7d2fe 52%, #bae6fd 100%);
-      color: #0f172a;
-      padding: 14px 20px 18px 20px;
-      flex-direction: column;
-      overflow: hidden;
-      z-index: 20;
-    }
-
-    .header-pan {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid rgba(100, 116, 139, 0.35);
-      flex-shrink: 0;
-    }
-
-    .header-sx {
-      display: flex;
-      align-items: center;
-    }
-
-    .header-pan h2 {
-      margin: 0;
-      font-size: 24px;
-      color: #0f172a;
-      font-weight: 800;
-    }
-
-    .header-dx-btns {
-      display: flex;
-      align-items: center;
-    }
-    .header-dx-btns button { margin-left: 8px; }
-
-    .btn-indietro {
-      background: rgba(255, 255, 255, 0.92);
-      color: #0f172a;
-      border: 1px solid #cbd5e1;
-      padding: 9px 15px;
-      border-radius: 12px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-right: 12px;
-    }
-
-    .btn-cronologia {
-      background: #eef2ff;
-      color: #3730a3;
-      border: 1px solid #c7d2fe;
-      padding: 9px 15px;
-      border-radius: 12px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-chiudi {
-      background: rgba(255, 255, 255, 0.92);
-      color: #334155;
-      border: 1px solid #cbd5e1;
-      padding: 9px 16px;
-      border-radius: 12px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    /* GRIGLIA 3 TURNI PULIZIE */
-    .griglia-tre-turni {
-      flex: 1;
-      display: flex;
-      flex-direction: row;
-      min-height: 0;
-    }
-
-    .card-turno {
-      flex: 1;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 24px;
-      padding: 22px;
+      border: 2px solid #cbd5e1;
+      border-radius: 26px;
+      padding: 14px 20px;
+      margin-right: 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      margin-right: 16px;
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 8px 20px rgba(15,23,42,0.1);
     }
-    .card-turno:last-child { margin-right: 0; }
+/* Tinte dinamiche nitide (sereno chiaro e pulito) */
+    .meteo-col-oggi.meteo-card-sereno { background: linear-gradient(145deg, #ffffff 0%, #eef2ff 100%); border-color: #c7d2fe; }
+    .meteo-col-oggi.meteo-card-nuvola { background: linear-gradient(145deg, #f1f5f9 0%, #cbd5e1 100%); border-color: #475569; }
+    .meteo-col-oggi.meteo-card-pioggia { background: linear-gradient(145deg, #dbeafe 0%, #93c5fd 100%); border-color: #1d4ed8; }
+    body.modalita-notte .meteo-col-oggi { background: #0f172a; color: #f8fafc; border-color: #334155; }
+    body.modalita-notte .meteo-col-oggi.meteo-card-sereno { background: linear-gradient(145deg, #0f172a 0%, #1e1b4b 100%); border-color: #6366f1; }
+    body.modalita-notte .meteo-col-oggi.meteo-card-nuvola { background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%); border-color: #94a3b8; }
+    body.modalita-notte .meteo-col-oggi.meteo-card-pioggia { background: linear-gradient(145deg, #0c1938 0%, #172554 100%); border-color: #3b82f6; }
+    .meteo-oggi-head { display: flex; justify-content: space-between; align-items: center; }
+    .meteo-citta-tag { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #ffffff; background: #0f172a; padding: 4px 12px; border-radius: 999px; }
+    body.modalita-notte .meteo-citta-tag { background: #4f46e5; color: #ffffff; }
+    .meteo-sole-tag { font-size: 13px; font-weight: 800; color: #0f172a; background: rgba(255,255,255,0.85); padding: 3px 10px; border-radius: 999px; }
+    body.modalita-notte .meteo-sole-tag { background: rgba(30,41,59,0.9); color: #e2e8f0; }
 
-    .card-turno.turno-bagno {
-      background: linear-gradient(145deg, #e0f2fe 0%, #dcfce7 100%);
-      border-color: #bae6fd;
-    }
-    .card-turno.turno-cucina {
-      background: linear-gradient(145deg, #ffedd5 0%, #ffe4e6 100%);
-      border-color: #fed7aa;
-    }
-    .card-turno.turno-altro {
-      background: linear-gradient(145deg, #f3e8ff 0%, #e0e7ff 100%);
-      border-color: #e9d5ff;
-    }
+    .meteo-oggi-centro { display: flex; align-items: center; justify-content: space-between; margin: 4px 0; }
+    .meteo-oggi-sx { display: flex; align-items: center; }
+    .meteo-ico-grande { width: 78px; height: 78px; border-radius: 22px; background: #ffffff; color: #d97706; display: flex; align-items: center; justify-content: center; margin-right: 16px; flex-shrink: 0; box-shadow: 0 4px 10px rgba(15,23,42,0.1); }
+    .meteo-ico-grande.nuvola { color: #0284c7; }
+    .meteo-ico-grande.pioggia { color: #1d4ed8; }
+    body.modalita-notte .meteo-ico-grande { background: rgba(15,23,42,0.85); color: #fbbf24; }
+    body.modalita-notte .meteo-ico-grande.nuvola { color: #38bdf8; }
+    body.modalita-notte .meteo-ico-grande.pioggia { color: #60a5fa; }
 
-    .turno-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
-    .turno-titolo { font-size: 25px; font-weight: 800; color: #0f172a; line-height: 1.15; padding-right: 8px; }
-    .pill-stato { padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 800; white-space: nowrap; }
-    .pill-fatto  { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
-    .pill-attesa { background: #fef3c7; color: #b45309; border: 1px solid #fde047; }
+    .meteo-temp-gigante { font-size: 70px; font-weight: 800; line-height: 0.9; letter-spacing: -3px; }
+    .meteo-cond-oggi { font-size: 17px; font-weight: 800; margin-top: 3px; }
+    .meteo-perc-sub { font-size: 12px; font-weight: 700; opacity: 0.85; margin-top: 2px; }
 
-    .assegnato-box {
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.95);
-      border-radius: 18px;
+    /* Barra grafica Min-Max + Pillole compatte */
+    .meteo-oggi-dx { width: 210px; display: flex; flex-direction: column; justify-content: center; }
+    .barra-minmax-wrap { background: rgba(255,255,255,0.88); border-radius: 14px; padding: 7px 10px; margin-bottom: 6px; }
+    body.modalita-notte .barra-minmax-wrap { background: rgba(15,23,42,0.82); }
+    .barra-minmax-num { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; margin-bottom: 5px; }
+    .barra-minmax-track { position: relative; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #0284c7 0%, #f59e0b 60%, #dc2626 100%); }
+    .barra-minmax-dot { position: absolute; top: -3px; width: 14px; height: 14px; border-radius: 999px; background: #ffffff; border: 3px solid #0f172a; -webkit-transform: translateX(-50%); transform: translateX(-50%); left: 50%; }
+    body.modalita-notte .barra-minmax-dot { border-color: #f8fafc; background: #4f46e5; }
+
+    .meteo-mini-dati { display: flex; justify-content: space-between; }
+    .mini-dato-pill { flex: 1; background: rgba(255,255,255,0.88); border-radius: 12px; padding: 5px 6px; text-align: center; margin-right: 5px; }
+    .mini-dato-pill:last-child { margin-right: 0; }
+    body.modalita-notte .mini-dato-pill { background: rgba(15,23,42,0.82); }
+    .mini-dato-lbl { font-size: 9px; font-weight: 800; text-transform: uppercase; opacity: 0.72; }
+    .mini-dato-val { font-size: 13px; font-weight: 800; margin-top: 1px; }
+
+    /* 3 Fasce della giornata */
+    .meteo-fasce-row { display: flex; margin: 4px 0; }
+    .fascia-card { flex: 1; background: rgba(255,255,255,0.92); border-radius: 15px; padding: 7px 10px; margin-right: 8px; display: flex; align-items: center; justify-content: space-between; }
+    .fascia-card:last-child { margin-right: 0; }
+    body.modalita-notte .fascia-card { background: rgba(15,23,42,0.85); }
+    .fascia-sx { text-align: left; }
+    .fascia-tit { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #475569; }
+    body.modalita-notte .fascia-tit { color: #94a3b8; }
+    .fascia-temp { font-size: 19px; font-weight: 800; margin-top: 1px; }
+    .fascia-ico { display: inline-flex; align-items: center; justify-content: center; color: #d97706; }
+    .fascia-ico.nuvola { color: #0284c7; }
+    .fascia-ico.pioggia { color: #1d4ed8; }
+
+    /* Consiglio pratico */
+    .meteo-consiglio-bar { background: #0f172a; color: #ffffff; border-radius: 14px; padding: 8px 14px; font-size: 14px; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.modalita-notte .meteo-consiglio-bar { background: #4f46e5; color: #ffffff; }
+
+    /* Colonna destra: Prossimi 3 giorni */
+    .meteo-col-giorni {
+      flex: 1;
+      background: rgba(255,255,255,0.94);
+      border: 2px solid #cbd5e1;
+      border-radius: 26px;
       padding: 14px 16px;
-    }
-    .assegnato-label { font-size: 13px; font-weight: 800; color: #64748b; letter-spacing: 0.4px; }
-    .assegnato-nome { font-size: 36px; font-weight: 800; color: #0f172a; margin-top: 4px; letter-spacing: -0.6px; }
-
-    .dettagli-mezzo { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 12px 0; }
-    .riga-meta {
       display: flex;
+      flex-direction: column;
       justify-content: space-between;
-      align-items: center;
-      font-size: 17px;
-      color: #334155;
-      margin-bottom: 10px;
-      padding: 0 4px;
+      box-shadow: 0 8px 20px rgba(15,23,42,0.09);
     }
-    .riga-meta strong { color: #0f172a; font-weight: 800; }
-    .nota-convalida {
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.95);
-      border-radius: 14px;
-      padding: 11px 14px;
-      font-size: 16px;
-      color: #1e293b;
-      font-weight: 700;
-    }
+    body.modalita-notte .meteo-col-giorni { background: #0f172a; border-color: #334155; color: #f8fafc; }
+    .giorni-head { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #ffffff; background: #0284c7; padding: 4px 12px; border-radius: 999px; align-self: flex-start; margin-bottom: 6px; }
+    .lista-3-giorni { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .riga-giorno-meteo { flex: 1; display: flex; align-items: center; justify-content: space-between; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 16px; padding: 8px 12px; margin-bottom: 8px; }
+    .riga-giorno-meteo:last-child { margin-bottom: 0; }
+    body.modalita-notte .riga-giorno-meteo { background: #1e293b; border-color: #334155; }
+    .giorno-sx { display: flex; align-items: center; min-width: 0; }
+    .giorno-ico { width: 38px; height: 38px; border-radius: 12px; background: #ffffff; color: #d97706; display: flex; align-items: center; justify-content: center; margin-right: 10px; flex-shrink: 0; }
+    .giorno-ico.nuvola { color: #0284c7; }
+    .giorno-ico.pioggia { color: #1d4ed8; }
+    body.modalita-notte .giorno-ico { background: #0f172a; color: #fbbf24; }
+    body.modalita-notte .giorno-ico.nuvola { color: #38bdf8; }
+    body.modalita-notte .giorno-ico.pioggia { color: #60a5fa; }
+    .giorno-nome { font-size: 16px; font-weight: 800; text-align: left; }
+    .giorno-cond { font-size: 12px; font-weight: 700; color: #475569; text-align: left; }
+    body.modalita-notte .giorno-cond { color: #94a3b8; }
+    .giorno-dx { text-align: right; flex-shrink: 0; padding-left: 8px; }
+    .giorno-temp { font-size: 16px; font-weight: 800; color: #0f172a; }
+    body.modalita-notte .giorno-temp { color: #f8fafc; }
+    .giorno-pioggia { font-size: 12px; font-weight: 800; color: #1d4ed8; margin-top: 2px; }
+    body.modalita-notte .giorno-pioggia { color: #60a5fa; }
 
-    .az-rapida-box {
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid #cbd5e1;
-      border-radius: 18px;
-      padding: 12px;
-    }
-    .az-rapida-titolo { font-size: 17px; font-weight: 800; color: #0f172a; text-align: center; margin-bottom: 10px; }
+    /* Vista 2: messaggi curati */
+    .wrap-messaggi-home { width: 100%; max-width: 940px; height: 100%; max-height: 400px; display: flex; flex-direction: column; }
+    .griglia-msg-home { flex: 1; display: flex; flex-wrap: wrap; align-content: stretch; justify-content: center; min-height: 0; }
+    .card-msg-home { background: linear-gradient(155deg, rgba(255,255,255,0.96) 0%, rgba(248,250,252,0.92) 100%); border: 1px solid rgba(255,255,255,0.98); border-radius: 24px; padding: 16px 20px; margin: 6px; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 6px 16px rgba(15,23,42,0.08); cursor: pointer; overflow: hidden; }
+    body.modalita-notte .card-msg-home { background: linear-gradient(155deg, rgba(15,23,42,0.94) 0%, rgba(30,41,59,0.9) 100%); border-color: rgba(129,140,248,0.22); color: #f8fafc; }
+    .card-msg-autore { display: inline-block; align-self: flex-start; font-size: 12px; font-weight: 800; text-transform: uppercase; color: #4338ca; background: #e0e7ff; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; letter-spacing: 0.4px; }
+    body.modalita-notte .card-msg-autore { background: rgba(79,70,229,0.28); color: #c7d2fe; }
+    .card-msg-testo { font-weight: 800; line-height: 1.25; word-break: break-word; }
+    .griglia-msg-home.msg-count-1 .card-msg-home { width: 88%; height: -webkit-calc(100% - 12px); height: calc(100% - 12px); text-align: center; padding: 28px 36px; }
+    .griglia-msg-home.msg-count-1 .card-msg-autore { align-self: center; font-size: 14px; }
+    .griglia-msg-home.msg-count-1 .card-msg-testo { font-size: 38px; }
+    .griglia-msg-home.msg-count-2 .card-msg-home { width: -webkit-calc(50% - 12px); width: calc(50% - 12px); height: -webkit-calc(100% - 12px); height: calc(100% - 12px); text-align: center; padding: 22px 24px; }
+    .griglia-msg-home.msg-count-2 .card-msg-autore { align-self: center; }
+    .griglia-msg-home.msg-count-2 .card-msg-testo { font-size: 28px; }
+    .griglia-msg-home.msg-count-3 .card-msg-home { width: -webkit-calc(33.33% - 12px); width: calc(33.33% - 12px); height: -webkit-calc(100% - 12px); height: calc(100% - 12px); text-align: left; }
+    .griglia-msg-home.msg-count-3 .card-msg-testo { font-size: 23px; }
+    .griglia-msg-home.msg-count-4 .card-msg-home { width: -webkit-calc(50% - 12px); width: calc(50% - 12px); height: -webkit-calc(50% - 12px); height: calc(50% - 12px); text-align: left; padding: 14px 16px; }
+    .griglia-msg-home.msg-count-4 .card-msg-testo { font-size: 21px; }
+    .griglia-msg-home.msg-count-5 .card-msg-home, .griglia-msg-home.msg-count-6 .card-msg-home { width: -webkit-calc(33.33% - 12px); width: calc(33.33% - 12px); height: -webkit-calc(50% - 12px); height: calc(50% - 12px); text-align: left; padding: 14px 16px; }
+    .griglia-msg-home.msg-count-5 .card-msg-testo, .griglia-msg-home.msg-count-6 .card-msg-testo { font-size: 18px; }
+    .scheda-messaggio-vuota { width: 85%; margin: auto; background: rgba(255,255,255,0.92); border-radius: 26px; padding: 34px; text-align: center; cursor: pointer; }
+    body.modalita-notte .scheda-messaggio-vuota { background: rgba(15,23,42,0.9); color: #f8fafc; }
+
+    /* Barra in basso */
+    #barra-bassa { position: relative; z-index: 5; display: flex; justify-content: center; padding: 11px 22px 14px 22px; background: rgba(255,255,255,0.72); border-top: 1px solid rgba(148,163,184,0.35); }
+    .wrap-btns-bassi { display: flex; width: 100%; max-width: 900px; }
+    .btn-main { flex: 1; padding: 14px 16px; font-size: 19px; font-weight: 800; border: none; border-radius: 18px; color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px rgba(15,23,42,0.12); margin-right: 12px; }
+    .btn-main:last-child { margin-right: 0; }
+    .btn-main svg { margin-right: 8px; flex-shrink: 0; }
+    #btn-pulizie { background: linear-gradient(135deg, #0d9488 0%, #059669 100%); }
+    #btn-spesa { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); }
+    #btn-note { background: linear-gradient(135deg, #ea580c 0%, #e11d48 100%); }
+
+    /* ========== MODALI ========== */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.52); z-index: 45; align-items: center; justify-content: center; padding: 14px; }
+    .modal-box { position: relative; background: #fff; color: #0f172a; border-radius: 26px; padding: 22px 26px; max-width: 620px; width: 100%; max-height: 94%; overflow-y: auto; text-align: center; box-shadow: 0 14px 32px rgba(15,23,42,0.22); }
+    .modal-top-back { position: absolute; top: 14px; left: 14px; width: 44px; height: 44px; border-radius: 14px; border: 2px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 22px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; z-index: 3; }
+    .modal-titolo { font-size: 23px; font-weight: 800; margin: 0; }
+    .titolo-con-back { padding: 0 48px; margin-bottom: 14px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+    .modal-sottotitolo { font-size: 15px; font-weight: 600; color: #64748b; margin-top: 4px; }
+
+    .dash-sistema-box { background: #f8fafc; }
+    .dash-grid-grandi { display: flex; flex-wrap: wrap; margin: 4px -6px 14px -6px; text-align: left; }
+    .quadro-stato-grande { width: -webkit-calc(50% - 12px); width: calc(50% - 12px); margin: 0 6px 12px 6px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px 16px; min-height: 86px; display: flex; flex-direction: column; justify-content: space-between; }
+    .quadro-stato-lbl { font-size: 12px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+    .quadro-stato-val { font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; }
+    .quadro-stato-sub { font-size: 13px; font-weight: 600; color: #475569; margin-top: 4px; }
+
+    .tacche-wifi { display: inline-flex; align-items: flex-end; height: 20px; margin-left: 8px; }
+    .tacca-bar { width: 5px; margin-left: 3px; border-radius: 2px; background: #cbd5e1; }
+    .tacca-bar.b1 { height: 6px; }
+    .tacca-bar.b2 { height: 10px; }
+    .tacca-bar.b3 { height: 15px; }
+    .tacca-bar.b4 { height: 20px; }
+    .tacca-bar.attiva { background: #16a34a; }
+    .tacca-bar.debole { background: #d97706; }
+    .tacca-bar.off { background: #dc2626; }
+
+    .btn-ok-conferma { width: 100%; padding: 15px 18px; font-size: 20px; font-weight: 800; background: #16a34a; color: #fff; border: none; border-radius: 16px; cursor: pointer; display: block; text-decoration: none; text-align: center; }
+    .btn-annulla-chiaro { margin-top: 14px; width: 100%; height: 56px; border-radius: 16px; border: 2px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 19px; font-weight: 800; cursor: pointer; }
+    .btn-annulla-chiaro.arancio { border-color: #fdba74; color: #9a3412; background: #fffaf5; }
+
+    .modal-chi-msg-box { max-width: 560px; padding: 28px 32px; background: #fff7ed; }
+    .griglia-chi-msg-2x2 { display: flex; flex-wrap: wrap; margin: 18px -8px 0 -8px; }
+    .btn-chi-msg-grande { width: -webkit-calc(50% - 16px); width: calc(50% - 16px); margin: 8px; padding: 20px 14px; font-size: 22px; font-weight: 800; color: #ffffff; background: linear-gradient(135deg, #ea580c 0%, #e11d48 100%); border: none; border-radius: 18px; cursor: pointer; box-shadow: 0 6px 14px rgba(234,88,12,0.2); }
+
+    .modal-azioni-box { max-width: 480px; padding: 26px 28px; }
+    .azioni-msg-testo { background: #f1f5f9; border-radius: 16px; padding: 12px 16px; margin: 12px 0 18px 0; font-size: 20px; font-weight: 700; word-break: break-word; }
+    .btn-azione-grande { width: 100%; height: 58px; border: none; border-radius: 16px; font-size: 20px; font-weight: 800; color: #fff; cursor: pointer; margin-bottom: 10px; }
+    .btn-azione-modifica { background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%); }
+    .btn-azione-cancella { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
+
+    .lista-gestione { max-height: 300px; overflow-y: auto; text-align: left; margin-bottom: 4px; }
+    .riga-gestione { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #e2e8f0; font-size: 17px; }
+    .riga-gestione:last-child { border-bottom: none; }
+    .riga-gestione .testo { flex: 1; padding-right: 12px; word-break: break-word; }
+    .btn-del-msg { background: #fee2e2; color: #b91c1c; border: none; border-radius: 12px; padding: 10px 16px; font-size: 15px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+
+    /* ========== PANNELLI ========== */
+    .pannello { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: #e0e7ff; background-image: linear-gradient(145deg, #eef2ff 0%, #fdf2f8 55%, #e0f2fe 100%); color: #0f172a; padding: 14px 22px 18px 22px; flex-direction: column; overflow: hidden; z-index: 20; }
+    #pan-pulizie { background-color: #f8fafc; background-image: linear-gradient(135deg, rgba(224,242,254,0.85) 0%, rgba(255,247,237,0.85) 50%, rgba(243,232,255,0.85) 100%); }
+    .header-pan { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-shrink: 0; }
+    .header-sx, .header-dx-btns { display: flex; align-items: center; }
+    .header-pan h2 { margin: 0; font-size: 26px; color: #0f172a; font-weight: 800; }
+    .btn-indietro { background: #ffffff; color: #0f172a; border: 2px solid #c7d2fe; padding: 10px 18px; border-radius: 14px; font-size: 17px; font-weight: 800; cursor: pointer; margin-right: 16px; }
+    .btn-header { background: #4f46e5; color: #ffffff; border: none; padding: 12px 20px; border-radius: 14px; font-size: 17px; font-weight: 800; cursor: pointer; margin-left: 10px; }
+
+    /* ---- Timer ---- */
+    .corpo-timer-split { flex: 1; display: flex; flex-direction: row; max-width: 980px; width: 100%; margin: 0 auto; min-height: 0; }
+    .col-timer-sx { width: 250px; flex-shrink: 0; margin-right: 16px; display: flex; flex-direction: column; }
+    .btn-preset-split { flex: 1; margin-bottom: 12px; padding: 10px 18px; border-radius: 22px; border: 2px solid #ffffff; background: #ffffff; color: #0f172a; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; box-shadow: 0 6px 16px rgba(15,23,42,0.08); text-align: left; }
+    .btn-preset-split:last-child { margin-bottom: 0; }
+    .preset-tempo { font-size: 26px; font-weight: 800; line-height: 1.1; }
+    .preset-sub { font-size: 14px; font-weight: 700; color: #64748b; margin-top: 3px; }
+    .btn-preset-split.attivo { background: #4f46e5; border-color: #4f46e5; color: #ffffff; box-shadow: 0 8px 18px rgba(79,70,229,0.28); }
+    .btn-preset-split.attivo .preset-sub { color: #e0e7ff; }
+    .col-timer-dx { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+    .riquadro-timer-alto { flex: 1; background: #ffffff; border-radius: 24px; padding: 12px 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: 0 6px 16px rgba(15,23,42,0.08); margin-bottom: 12px; min-height: 0; width: 100%; }
+    .riquadro-timer-alto.suonando { background: #fef2f2; -webkit-animation: lampeggioSveglia 0.9s ease-in-out infinite; animation: lampeggioSveglia 0.9s ease-in-out infinite; }
+    .etichetta-timer-attivo { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #4f46e5; background: #eef2ff; padding: 4px 14px; border-radius: 999px; margin-bottom: 4px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .riquadro-timer-alto.suonando .etichetta-timer-attivo { color: #ffffff; background: #dc2626; }
+    .cifre-timer-split { font-size: 72px; font-weight: 800; line-height: 1; letter-spacing: -3px; color: #0f172a; margin-bottom: 10px; }
+    .riga-azioni-split { display: flex; width: 100%; }
+    .btn-az-split { flex: 1; margin-right: 10px; padding: 13px 10px; border-radius: 14px; border: none; font-size: 18px; font-weight: 800; color: #ffffff; cursor: pointer; }
+    .btn-az-split:last-child { margin-right: 0; }
+    .btn-timer-avvia { background: #16a34a; flex: 1.5; }
+    .btn-timer-pausa { background: #d97706; flex: 1.5; }
+    .btn-timer-azzera { background: #64748b; }
+    .btn-timer-blocco { background: #dc2626; flex: 1.5; }
+    .btn-timer-aggiungi { background: #0284c7; }
+    .riquadro-timer-basso { background: #ffffff; border-radius: 24px; padding: 12px; box-shadow: 0 6px 16px rgba(15,23,42,0.08); width: 100%; }
+    .tastierino-riga { display: flex; margin-bottom: 8px; }
+    .tastierino-riga:last-child { margin-bottom: 0; }
+    .btn-tasto-num { flex: 1; margin-right: 8px; height: 44px; border-radius: 13px; border: none; background: #f1f5f9; color: #0f172a; font-size: 22px; font-weight: 800; cursor: pointer; padding: 0; }
+    .btn-tasto-num:last-child { margin-right: 0; }
+    .btn-tasto-num.canc { background: #fee2e2; color: #b91c1c; font-size: 16px; }
+
+    /* ---- Turni ---- */
+    .card-confermata { -webkit-animation: lampoConferma 0.5s ease; animation: lampoConferma 0.5s ease; }
+    .badge-salvato-flash { position: absolute; top: 10px; right: 10px; background: #16a34a; color: #fff; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; z-index: 4; }
+    .griglia-tre-turni { flex: 1; display: flex; flex-direction: row; min-height: 0; padding: 10px 8px; }
+    .card-turno { position: relative; flex: 1; background: #ffffff; border: none; border-radius: 28px; padding: 18px 20px; display: flex; flex-direction: column; margin-right: 22px; min-width: 0; }
+    .card-turno:last-child { margin-right: 0; }
+    .card-turno.turno-bagno { background: #f0f9ff; box-shadow: 0 0 0 10px rgba(125,211,252,0.38), 0 0 28px rgba(14,165,233,0.22); }
+    .card-turno.turno-cucina { background: #fff7ed; box-shadow: 0 0 0 10px rgba(253,186,116,0.4), 0 0 28px rgba(249,115,22,0.22); }
+    .card-turno.turno-altro { background: #faf5ff; box-shadow: 0 0 0 10px rgba(196,181,253,0.4), 0 0 28px rgba(139,92,246,0.22); }
+    .card-turno.card-confermata { box-shadow: 0 0 0 10px rgba(34,197,94,0.38), 0 0 28px rgba(22,163,74,0.24); }
+
+    .turno-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .turno-titolo { font-size: 23px; font-weight: 800; line-height: 1.15; padding-right: 8px; }
+    .pill-stato { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+    .pill-fatto { background: #dcfce7; color: #15803d; }
+    .pill-attesa { background: #fef3c7; color: #b45309; }
+    .turno-centro { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 6px 0; }
+    .assegnato-label { font-size: 12px; font-weight: 800; color: #64748b; letter-spacing: 1px; }
+    .assegnato-nome { font-size: 40px; font-weight: 800; color: #0f172a; margin: 2px 0 6px 0; line-height: 1.1; }
+    .pill-settimana-turno { display: inline-block; align-self: center; background: rgba(255,255,255,0.9); color: #334155; font-size: 13px; font-weight: 800; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px; }
+    .riga-meta { font-size: 14px; color: #475569; margin-bottom: 5px; }
+    .nota-convalida { font-size: 15px; font-weight: 700; color: #1e293b; }
+    .az-rapida-titolo { font-size: 18px; font-weight: 800; text-align: center; margin-bottom: 10px; }
     .az-rapida-btns { display: flex; flex-wrap: wrap; margin: 0 -4px; }
-    .btn-mini-ok { flex: 1; min-width: 80px; background: #16a34a; color: #fff; border: none; padding: 13px 10px; border-radius: 12px; font-size: 18px; font-weight: 800; cursor: pointer; margin: 0 4px 4px 4px; }
-    .btn-mini-alt { flex: 1; min-width: 80px; background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; padding: 13px 10px; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; margin: 0 4px 4px 4px; }
-    .btn-mini-annulla { width: 100%; background: transparent; color: #64748b; border: none; padding: 6px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 3px; }
+    .btn-mini-ok { flex: 1; min-width: 80px; color: #fff; border: none; padding: 13px 10px; border-radius: 14px; font-size: 17px; font-weight: 800; cursor: pointer; margin: 0 4px 8px 4px; }
+    .turno-bagno .btn-mini-ok { background: #0284c7; }
+    .turno-cucina .btn-mini-ok { background: #ea580c; }
+    .turno-altro .btn-mini-ok { background: #7c3aed; }
+    .btn-mini-alt { flex: 1; min-width: 80px; background: #ffffff; color: #0f172a; border: 2px solid #cbd5e1; padding: 11px 10px; border-radius: 14px; font-size: 16px; font-weight: 800; cursor: pointer; margin: 0 4px 8px 4px; }
+    .btn-mini-annulla { width: 100%; background: transparent; color: #64748b; border: none; padding: 6px; font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .btn-fatto { width: 100%; color: #fff; border: none; padding: 16px 18px; border-radius: 16px; font-size: 18px; font-weight: 800; cursor: pointer; }
+    .turno-bagno .btn-fatto { background: #0284c7; }
+    .turno-cucina .btn-fatto { background: #ea580c; }
+    .turno-altro .btn-fatto { background: #7c3aed; }
+    .btn-fatto.gia-fatto { background: #ffffff; color: #0f172a; border: 2px solid #cbd5e1; }
 
-    .btn-fatto {
-      width: 100%;
-      color: #ffffff;
-      border: none;
-      padding: 16px 18px;
-      border-radius: 16px;
-      font-size: 19px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
-    }
-    .turno-bagno  .btn-fatto { background: linear-gradient(135deg, #0284c7 0%, #0d9488 100%); }
-    .turno-cucina .btn-fatto { background: linear-gradient(135deg, #ea580c 0%, #e11d48 100%); }
-    .turno-altro  .btn-fatto { background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); }
-
-    .btn-fatto.gia-fatto {
-      background: rgba(255, 255, 255, 0.92);
-      color: #0f172a;
-      border: 1px solid rgba(15, 23, 42, 0.14);
-      box-shadow: none;
-    }
-
-    /* SEZIONE SPESA */
-    .corpo-spesa {
-      flex: 1;
-      overflow-y: auto;
-      overflow-x: hidden;
-      display: flex;
-      flex-direction: column;
-      padding-right: 2px;
-      padding-bottom: 14px;
-    }
-
-    .riga-cat-cucina,
-    .riga-cat-bagno,
-    .riga-cat-altro {
-      border-radius: 20px;
-      padding: 12px 12px 4px 12px;
-      margin-bottom: 12px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
-    }
-
-    .riga-cat-cucina {
-      background: linear-gradient(120deg, #ffedd5 0%, #ffe4e6 100%);
-      border: 1px solid #fed7aa;
-    }
-
-    .riga-cat-bagno {
-      background: linear-gradient(120deg, #e0f2fe 0%, #dcfce7 100%);
-      border: 1px solid #bae6fd;
-    }
-
-    .riga-cat-altro {
-      background: linear-gradient(120deg, #f3e8ff 0%, #e0e7ff 100%);
-      border: 1px solid #e9d5ff;
-      margin-bottom: 0;
-    }
-
-    .sezione-label {
-      display: flex;
-      align-items: center;
-      font-size: 17px;
-      font-weight: 800;
-      color: #1e293b;
-      margin: 0 4px 10px 4px;
-    }
-    .sezione-label span:first-child { margin-right: 8px; display: inline-flex; }
-
-    .griglia-wrap-prodotti {
-      display: flex;
-      flex-wrap: wrap;
-      width: 100%;
-    }
-
-    .card-prod-quadrata {
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid rgba(255, 255, 255, 0.95);
-      border-radius: 18px;
-      padding: 12px 14px;
-      color: #0f172a;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: flex-start;
-      width: calc(25% - 8px);
-      margin: 0 4px 8px 4px;
-      min-height: 122px;
-      text-align: left;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-    }
-
-    .card-top-row {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .badge-top {
-      background: #0f172a;
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 999px;
-    }
-
-    .icona-box {
-      width: 46px;
-      height: 46px;
-      border-radius: 13px;
-      background: #f1f5f9;
-      color: #334155;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .icona-cucina { background: #ffedd5; color: #c2410c; }
-    .icona-bagno  { background: #e0f2fe; color: #0369a1; }
-    .icona-altro  { background: #f3e8ff; color: #6d28d9; }
-
-    .icona-box-grande {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      margin-right: 12px;
-    }
-
-    .prod-testi { width: 100%; min-width: 0; margin-top: 8px; }
-    .prod-nome { font-size: 17px; font-weight: 800; color: #0f172a; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .prod-sub  { font-size: 13px; color: #475569; margin-top: 4px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .prod-meta { font-size: 12px; color: #64748b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    /* MODAL PRODOTTO */
-    .modal-box.tema-cucina {
-      background: linear-gradient(145deg, #fff7ed 0%, #fff1f2 100%);
-      border-color: #fdba74;
-    }
-
-    .modal-box.tema-bagno {
-      background: linear-gradient(145deg, #f0f9ff 0%, #ecfdf5 100%);
-      border-color: #7dd3fc;
-    }
-
-    .modal-box.tema-altro {
-      background: linear-gradient(145deg, #faf5ff 0%, #eef2ff 100%);
-      border-color: #d8b4fe;
-    }
-
-    .modal-head-prod { display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
-    .modal-titolo { font-size: 22px; font-weight: 800; color: #0f172a; margin: 0; }
-
-    .storico-box {
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 16px;
-      padding: 10px 14px;
-      margin-bottom: 14px;
-      text-align: left;
-    }
-
-    .storico-titolo {
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      color: #64748b;
-      margin-bottom: 6px;
-    }
-
-    .riga-storico {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 16px;
-      color: #1e293b;
-      padding: 6px 0;
-      border-bottom: 1px solid #edf2f7;
-    }
-
-    .riga-storico:last-child { border-bottom: none; }
-
-    .domanda-chi {
-      font-size: 18px;
-      font-weight: 700;
-      color: #0f172a;
-      margin-bottom: 10px;
-    }
-
-    .griglia-quattro-nomi {
-      display: flex;
-      flex-wrap: wrap;
-      margin: 0 -4px 14px -4px;
-    }
-
-    .btn-nome-4 {
-      flex: 1;
-      min-width: 110px;
-      padding: 13px 8px;
-      font-size: 18px;
-      font-weight: 700;
-      background: rgba(255, 255, 255, 0.9);
-      color: #334155;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      cursor: pointer;
-      margin: 0 4px 4px 4px;
-    }
-
-    .tema-cucina .btn-nome-4.attivo {
-      background: linear-gradient(135deg, #f97316 0%, #e11d48 100%);
-      color: #ffffff;
-      border-color: #ea580c;
-    }
-    .tema-bagno .btn-nome-4.attivo {
-      background: linear-gradient(135deg, #0284c7 0%, #059669 100%);
-      color: #ffffff;
-      border-color: #0284c7;
-    }
-    .tema-altro .btn-nome-4.attivo {
-      background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
-      color: #ffffff;
-      border-color: #6d28d9;
-    }
-
-    .btn-ok-conferma {
-      width: 100%;
-      padding: 15px 18px;
-      font-size: 20px;
-      font-weight: 800;
-      background: #16a34a;
-      color: #ffffff;
-      border: none;
-      border-radius: 14px;
-      cursor: pointer;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
-      display: block;
-      text-decoration: none;
-      text-align: center;
-    }
-    .tema-cucina .btn-ok-conferma { background: linear-gradient(135deg, #ea580c 0%, #e11d48 100%); }
-    .tema-bagno  .btn-ok-conferma { background: linear-gradient(135deg, #0284c7 0%, #0d9488 100%); }
-    .tema-altro  .btn-ok-conferma { background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); }
-
-    .btn-annulla-mod {
-      margin-top: 10px;
-      background: transparent;
-      color: #475569;
-      border: none;
-      font-size: 16px;
-      font-weight: 600;
-      text-decoration: underline;
-      padding: 4px 10px;
-      cursor: pointer;
-    }
-
-    /* SEZIONE CRONOLOGIA */
-    .corpo-cronologia {
-      flex: 1;
-      display: flex;
-      flex-direction: row;
-      min-height: 0;
-    }
-
-    .col-crono {
-      flex: 1;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid #e2e8f0;
-      border-radius: 20px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      margin-right: 16px;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
-    }
+    /* ---- Cronologie ---- */
+    .corpo-cronologia { flex: 1; display: flex; flex-direction: row; min-height: 0; }
+    .col-crono { flex: 1; background: #ffffff; border-radius: 24px; padding: 18px 22px; display: flex; flex-direction: column; min-height: 0; margin-right: 16px; box-shadow: 0 6px 16px rgba(15,23,42,0.08); }
     .col-crono:last-child { margin-right: 0; }
+    .col-crono h3 { margin: 0 0 8px 0; font-size: 21px; font-weight: 800; }
+    .lista-crono-scroll { flex: 1; overflow-y: auto; }
+    .riga-storico { display: flex; justify-content: space-between; align-items: center; font-size: 17px; padding: 10px 0; border-bottom: 1px solid #edf2f7; }
+    .riga-storico:last-child { border-bottom: none; }
+    .data-crono { color: #475569; font-weight: 700; text-align: right; padding-left: 10px; }
+    .mese-titolo { font-size: 20px; font-weight: 800; color: #3730a3; margin: 14px 0 4px 0; padding-bottom: 6px; border-bottom: 2px solid #c7d2fe; }
+    .mese-titolo:first-child { margin-top: 0; }
+    .sett-titolo { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; margin: 12px 0 2px 0; }
 
-    .col-crono h3 {
-      margin: 0 0 10px 0;
-      font-size: 19px;
-      font-weight: 800;
-      color: #0f172a;
-      padding-bottom: 8px;
-      border-bottom: 1px solid #e2e8f0;
-    }
+    /* ---- Spesa ---- */
+    .corpo-spesa { flex: 1; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; padding-bottom: 10px; }
+    .riga-cat-cucina, .riga-cat-bagno, .riga-cat-altro { border-radius: 22px; padding: 14px 12px 6px 12px; margin-bottom: 14px; flex-shrink: 0; }
+    .riga-cat-cucina { background: #ffedd5; }
+    .riga-cat-bagno { background: #e0f2fe; }
+    .riga-cat-altro { background: #f3e8ff; margin-bottom: 0; }
+    .sezione-label { display: flex; align-items: center; font-size: 18px; font-weight: 800; margin: 0 4px 10px 4px; }
+    .sezione-label span:first-child { margin-right: 8px; display: inline-flex; }
+    .griglia-wrap-prodotti { display: flex; flex-wrap: wrap; width: 100%; }
+    .card-prod-quadrata { position: relative; background: #ffffff; border: none; border-radius: 18px; padding: 12px 14px; color: #0f172a; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; width: -webkit-calc(25% - 8px); width: calc(25% - 8px); margin: 0 4px 8px 4px; min-height: 122px; text-align: left; box-shadow: 0 3px 8px rgba(15,23,42,0.06); }
+    .card-top-row { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    .badge-top { background: #0f172a; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
+    .icona-box { width: 46px; height: 46px; border-radius: 13px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; }
+    .icona-cucina { background: #ffedd5; color: #c2410c; }
+    .icona-bagno { background: #e0f2fe; color: #0369a1; }
+    .icona-altro { background: #f3e8ff; color: #6d28d9; }
+    .icona-box-grande { width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; }
+    .prod-testi { width: 100%; min-width: 0; margin-top: 8px; }
+    .prod-nome { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prod-sub { font-size: 13px; color: #475569; margin-top: 4px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prod-meta { font-size: 12px; color: #64748b; margin-top: 2px; }
 
-    .lista-crono-scroll {
-      flex: 1;
-      overflow-y: auto;
-    }
+    .modal-box.tema-cucina { background: #fff7ed; }
+    .modal-box.tema-bagno { background: #f0f9ff; }
+    .modal-box.tema-altro { background: #faf5ff; }
+    .modal-head-prod { display: flex; align-items: center; justify-content: center; margin-bottom: 12px; padding: 0 0 0 40px; }
+    .storico-box { background: #ffffff; border-radius: 16px; padding: 10px 14px; margin-bottom: 14px; text-align: left; }
+    .storico-titolo { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 4px; }
+    .domanda-chi { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+    .griglia-quattro-nomi { display: flex; flex-wrap: wrap; margin: 0 -4px 10px -4px; }
+    .btn-nome-4 { flex: 1; min-width: 110px; padding: 14px 8px; font-size: 18px; font-weight: 800; background: #ffffff; color: #1e293b; border: 2px solid #cbd5e1; border-radius: 14px; cursor: pointer; margin: 0 4px 8px 4px; }
+    .btn-nome-4.attivo { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+    .tema-cucina .btn-nome-4.attivo { background: #ea580c; border-color: #ea580c; }
+    .tema-bagno .btn-nome-4.attivo { background: #0284c7; border-color: #0284c7; }
+    .tema-altro .btn-nome-4.attivo { background: #7c3aed; border-color: #7c3aed; }
+    .tema-cucina .btn-ok-conferma { background: #ea580c; }
+    .tema-bagno .btn-ok-conferma { background: #0284c7; }
+    .tema-altro .btn-ok-conferma { background: #7c3aed; }
 
-    /* TOAST */
-    #toast {
-      display: none;
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #0f172a;
-      color: #fff;
-      padding: 13px 26px;
-      border-radius: 999px;
-      font-size: 18px;
-      font-weight: 700;
-      z-index: 60;
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
-    }
+    .modal-nuovo-prod { max-width: 640px; padding: 18px 22px 20px 22px; }
+    .display-nome-prod { background: #ffffff; border: 3px solid #cbd5e1; border-radius: 16px; padding: 10px 16px; font-size: 24px; font-weight: 800; text-align: left; min-height: 56px; margin-bottom: 10px; word-break: break-word; }
+    .display-nome-prod.vuoto { color: #94a3b8; font-weight: 700; font-size: 20px; }
+    .tema-cucina .display-nome-prod { border-color: #fdba74; }
+    .tema-bagno .display-nome-prod { border-color: #7dd3fc; }
+    .tema-altro .display-nome-prod { border-color: #d8b4fe; }
+    .riga-cat-scelta { display: flex; margin: 0 -4px 10px -4px; }
+    .riga-cat-scelta .btn-nome-4 { padding: 11px 8px; margin-bottom: 0; }
+    .tema-cucina .tastiera-custom { background: #9a3412; }
+    .tema-bagno .tastiera-custom { background: #0c4a6e; }
+    .tema-altro .tastiera-custom { background: #4c1d95; }
+    .modal-nuovo-prod .btn-ok-conferma { margin-top: 12px; padding: 13px 18px; }
+
+    /* ---- Messaggi ---- */
+    .corpo-messaggi { flex: 1; display: flex; flex-direction: column; justify-content: space-between; max-width: 940px; width: 100%; margin: 0 auto; min-height: 0; }
+    .box-anteprima-msg { background: #ffffff; border: 3px solid #c7d2fe; border-radius: 22px; padding: 14px 20px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; min-height: 92px; box-shadow: 0 6px 16px rgba(15,23,42,0.08); }
+    .box-anteprima-msg.in-modifica { border-color: #4f46e5; }
+    .anteprima-colonna { flex: 1; min-width: 0; padding-right: 16px; text-align: left; }
+    .etichetta-modifica { display: none; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #4f46e5; margin-bottom: 4px; }
+    .testo-anteprima-msg { font-size: 25px; font-weight: 800; color: #0f172a; word-break: break-word; line-height: 1.2; }
+    .testo-anteprima-msg.vuoto { color: #94a3b8; font-weight: 700; font-size: 21px; }
+    .cursore-lamp { display: inline-block; color: #4f46e5; font-weight: 800; margin-left: 2px; -webkit-animation: lampeggioCursore 1s steps(1) infinite; animation: lampeggioCursore 1s steps(1) infinite; }
+    .btn-invia-msg { background: #16a34a; color: #fff; border: none; border-radius: 16px; padding: 16px 28px; font-size: 19px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+    .btn-invia-msg.modifica { background: #4f46e5; }
+
+    .tastiera-custom { background: #0f172a; border-radius: 22px; padding: 10px; }
+    .riga-tasti { display: flex; justify-content: center; margin-bottom: 7px; }
+    .riga-tasti:last-child { margin-bottom: 0; }
+    .tasto-key { flex: 1; max-width: 90px; height: 48px; margin: 0 3px; border-radius: 12px; border: none; background: #f8fafc; color: #0f172a; font-size: 20px; font-weight: 800; cursor: pointer; padding: 0; }
+    .tasto-key.spazio { flex: 4; max-width: 420px; }
+    .tasto-key.speciale { background: #cbd5e1; flex: 1.7; max-width: 130px; font-size: 15px; }
+    .tastiera-compatta .tasto-key { height: 40px; font-size: 18px; }
+    .tastiera-compatta .riga-tasti { margin-bottom: 6px; }
+
+    #toast { display: none; position: fixed; bottom: 24px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); background: #0f172a; color: #fff; padding: 11px 22px; border-radius: 999px; font-size: 17px; font-weight: 700; z-index: 80; white-space: nowrap; }
+    #toast-btn-riprova { display: none; margin-left: 12px; background: #38bdf8; color: #0f172a; border: none; border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 800; cursor: pointer; }
   </style>
 </head>
-<body onclick="resetTimer()">
+<body onclick="registraAttivitaUtente()">
 
-  <!-- BANNER IN ALTO CLICCABILE CON 3 PUNTINI ANIMATI -->
-  <a id="banner-aggiornamento-top" target="_top" href="https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec">
+  <div id="layer-effetti-meteo">
+    <div class="alone-sole"></div>
+    <div class="alone-luna"></div>
+    <div class="nuvola-soffice" style="top:14%;left:8%;"></div>
+    <span class="goccia-pioggia" style="left:18%;"></span>
+    <span class="goccia-pioggia" style="left:50%;-webkit-animation-delay:0.45s;animation-delay:0.45s;"></span>
+    <span class="goccia-pioggia" style="left:82%;-webkit-animation-delay:0.9s;animation-delay:0.9s;"></span>
+    <span class="stella-notte" style="top:18%;left:18%;"></span>
+    <span class="stella-notte" style="top:34%;left:78%;"></span>
+    <span class="stella-notte" style="top:72%;left:26%;"></span>
+    <div class="orizzonte-strato"></div>
+  </div>
+
+  <a id="banner-aggiornamento-top" target="_top" href="#">
     <span id="testo-banner-agg">Aggiornamento pagina</span><span class="puntini-anim"><span>.</span><span>.</span><span>.</span></span>
   </a>
 
-  <!-- SCHERMATA PRINCIPALE PULITA E CENTRATA -->
   <div id="home">
     <div class="top-mini-bar">
-      <button class="btn-mini-sync" onclick="apriDashboardSistema()" title="Stato aggiornamento">
-        <span id="ico-sync-mini"></span>
-        <span>Versione: <span id="lbl-versione">—</span></span>
-      </button>
-      <span class="badge-notte">Modalità notte</span>
+      <div class="top-sx-gruppo">
+        <button class="btn-mini-sync" onclick="apriDashboardSistema()">
+          <span id="ico-sync-mini"></span>
+          <span>Versione: <span id="lbl-versione">—</span></span>
+        </button>
+        <span class="badge-notte">Modalità notte</span>
+      </div>
+      <div class="top-dx-gruppo">
+        <span class="badge-vista-home" id="lbl-vista-num">1/3</span>
+      </div>
     </div>
 
-    <div class="centro-orologio" onclick="apriDashboardSistema()">
-      <div class="meteo-sopra-ora">
-        <span class="meteo-ico-clean" id="meteo-icona-hero"></span>
-        <span class="meteo-gradi-clean" id="meteo-temp">--°C</span>
-        <span class="meteo-stato-clean" id="meteo-desc">Parma</span>
+    <div id="vista-0" class="vista-rotante attiva">
+      <div class="centro-orologio">
+        <div class="saluto-centrale" id="lbl-saluto-centrale">Buongiorno</div>
+        <div class="meteo-sopra-ora" onclick="event.stopPropagation(); vaiAVistaMeteo()">
+          <span class="meteo-ico-clean" id="meteo-icona-hero"></span>
+          <span class="meteo-gradi-clean" id="meteo-temp">--°C</span>
+          <span class="meteo-stato-clean" id="meteo-desc">Parma</span>
+        </div>
+        <div class="riga-ora-espressiva" onclick="event.stopPropagation(); apriPannello('pan-timer')">
+          <div id="ora">--:--</div>
+          <span class="secondi-orologio" id="secondi">:00</span>
+        </div>
+        <div id="data">Caricamento...</div>
+        <div class="riga-pill-home">
+          <button id="pill-timer-home" onclick="event.stopPropagation(); apriPannello('pan-timer')"></button>
+          <button id="pill-turni-home" class="pill-turni-sospesi" onclick="event.stopPropagation(); apriPannello('pan-pulizie')"></button>
+          <button id="banner-nota-home" class="banner-nota-home" onclick="event.stopPropagation(); apriPannello('pan-messaggi')"></button>
+          <div id="batteria-alert"></div>
+        </div>
       </div>
-      <div id="ora">--:--</div>
-      <div id="data">Caricamento...</div>
+    </div>
 
-      <div class="riga-pill-home">
-        <button id="pill-turni-home" class="pill-turni-sospesi" onclick="event.stopPropagation(); apriPannello('pan-pulizie')"></button>
-        <div id="batteria-alert"></div>
+    <div id="vista-1" class="vista-rotante">
+      <div class="meteo-dashboard-wrap">
+        <div class="meteo-col-oggi meteo-card-sereno" id="card-meteo-oggi">
+          <div class="meteo-oggi-head">
+            <span class="meteo-citta-tag">Parma · Oggi</span>
+            <span class="meteo-sole-tag" id="vista-meteo-sole">Alba --:-- · Tramonto --:--</span>
+          </div>
+          <div class="meteo-oggi-centro">
+            <div class="meteo-oggi-sx">
+              <div class="meteo-ico-grande" id="vista-meteo-ico-big"></div>
+              <div>
+                <div class="meteo-temp-gigante" id="vista-meteo-temp">--°C</div>
+                <div class="meteo-cond-oggi" id="vista-meteo-cond">Parma</div>
+                <div class="meteo-perc-sub" id="vista-meteo-perc">Percepita: --°C</div>
+              </div>
+            </div>
+            <div class="meteo-oggi-dx">
+              <div class="barra-minmax-wrap">
+                <div class="barra-minmax-num"><span id="vista-meteo-min">Min --°</span><span id="vista-meteo-max">Max --°</span></div>
+                <div class="barra-minmax-track"><span class="barra-minmax-dot" id="barra-minmax-dot"></span></div>
+              </div>
+              <div class="meteo-mini-dati">
+                <div class="mini-dato-pill"><div class="mini-dato-lbl">Pioggia</div><div class="mini-dato-val" id="vista-meteo-pioggia">--%</div></div>
+                <div class="mini-dato-pill"><div class="mini-dato-lbl">Umidità</div><div class="mini-dato-val" id="vista-meteo-umidita">--%</div></div>
+                <div class="mini-dato-pill"><div class="mini-dato-lbl">Vento</div><div class="mini-dato-val" id="vista-meteo-vento">--</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="meteo-fasce-row" id="meteo-fasce-row"></div>
+          <div class="meteo-consiglio-bar" id="vista-meteo-consiglio">Giornata tranquilla a Parma</div>
+        </div>
+
+        <div class="meteo-col-giorni">
+          <span class="giorni-head">Prossimi 3 giorni</span>
+          <div class="lista-3-giorni" id="lista-3-giorni"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="vista-2" class="vista-rotante">
+      <div class="wrap-messaggi-home">
+        <div class="griglia-msg-home" id="griglia-msg-home"></div>
       </div>
     </div>
   </div>
 
-  <!-- BARRA IN BASSO EQUILIBRATA -->
   <div id="barra-bassa">
     <div class="wrap-btns-bassi">
-      <button class="btn-main" id="btn-pulizie" onclick="apriPannello('pan-pulizie')">
-        <span id="ico-btn-pulizie"></span>
-        <span>Turni Pulizie</span>
-      </button>
-      <button class="btn-main" id="btn-spesa" onclick="apriPannello('pan-spesa')">
-        <span id="ico-btn-spesa"></span>
-        <span>Spesa</span>
-      </button>
+      <button class="btn-main" id="btn-pulizie" onclick="apriPannello('pan-pulizie')"><span id="ico-btn-pulizie"></span><span>Turni Pulizie</span></button>
+      <button class="btn-main" id="btn-spesa" onclick="apriPannello('pan-spesa')"><span id="ico-btn-spesa"></span><span>Spesa</span></button>
+      <button class="btn-main" id="btn-note" onclick="apriPannello('pan-messaggi')"><span id="ico-btn-note"></span><span>Messaggi</span></button>
     </div>
   </div>
 
-  <!-- MINI DASHBOARD SISTEMA (DIETRO L'OROLOGIO / VERSIONE) -->
+  <!-- ===== TIMER ===== -->
+  <div id="pan-timer" class="pannello">
+    <div class="header-pan">
+      <div class="header-sx"><button class="btn-indietro" onclick="chiudiTutto()">← Indietro</button><h2>Timer</h2></div>
+    </div>
+    <div class="corpo-timer-split">
+      <div class="col-timer-sx">
+        <button class="btn-preset-split" id="preset-10" onclick="selezionaPresetTimer(600, 'Pasta', 'preset-10')"><span class="preset-tempo">10 min</span><span class="preset-sub">Pasta</span></button>
+        <button class="btn-preset-split" id="preset-30" onclick="selezionaPresetTimer(1800, 'Lavatrice veloce', 'preset-30')"><span class="preset-tempo">30 min</span><span class="preset-sub">Lavatrice veloce</span></button>
+        <button class="btn-preset-split" id="preset-60" onclick="selezionaPresetTimer(3600, 'Lavatrice', 'preset-60')"><span class="preset-tempo">1 ora</span><span class="preset-sub">Lavatrice</span></button>
+      </div>
+      <div class="col-timer-dx">
+        <div class="riquadro-timer-alto" id="box-countdown-timer">
+          <div class="etichetta-timer-attivo" id="lbl-timer-stato">Pronto</div>
+          <div class="cifre-timer-split" id="lbl-timer-tempo">10:00</div>
+          <div class="riga-azioni-split" id="azioni-timer-normali">
+            <button class="btn-az-split btn-timer-avvia" id="btn-timer-startstop" onclick="toggleAvviaPausaTimer()">Avvia</button>
+            <button class="btn-az-split btn-timer-azzera" onclick="azzeraTimer()">Azzera</button>
+          </div>
+          <div class="riga-azioni-split" id="azioni-timer-suonato" style="display:none;">
+            <button class="btn-az-split btn-timer-blocco" onclick="bloccaEliminaTimerSuonato()">Blocca</button>
+            <button class="btn-az-split btn-timer-aggiungi" onclick="aggiungiMinutiTimer(1)">+1 min</button>
+            <button class="btn-az-split btn-timer-aggiungi" onclick="aggiungiMinutiTimer(5)">+5 min</button>
+          </div>
+        </div>
+        <div class="riquadro-timer-basso">
+          <div class="tastierino-riga">
+            <button class="btn-tasto-num" onclick="premiTastoTimer('1')">1</button>
+            <button class="btn-tasto-num" onclick="premiTastoTimer('2')">2</button>
+            <button class="btn-tasto-num" onclick="premiTastoTimer('3')">3</button>
+          </div>
+          <div class="tastierino-riga">
+            <button class="btn-tasto-num" onclick="premiTastoTimer('4')">4</button>
+            <button class="btn-tasto-num" onclick="premiTastoTimer('5')">5</button>
+            <button class="btn-tasto-num" onclick="premiTastoTimer('6')">6</button>
+          </div>
+          <div class="tastierino-riga">
+            <button class="btn-tasto-num" onclick="premiTastoTimer('7')">7</button>
+            <button class="btn-tasto-num" onclick="premiTastoTimer('8')">8</button>
+            <button class="btn-tasto-num" onclick="premiTastoTimer('9')">9</button>
+          </div>
+          <div class="tastierino-riga">
+            <button class="btn-tasto-num canc" onclick="cancellaTastoTimer()">Canc</button>
+            <button class="btn-tasto-num" onclick="premiTastoTimer('0')">0</button>
+            <button class="btn-tasto-num" onclick="premiTastoTimer('00')">00</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODALE VERSIONE & STATO (4 RIQUADRI GRANDI + TACCHE WI-FI) ===== -->
   <div id="modal-sistema" class="modal-overlay">
     <div class="modal-box dash-sistema-box">
-      <h3 class="modal-titolo">Stato Bacheca &amp; Aggiornamenti</h3>
-      <div class="dash-grid-stat">
-        <div class="stat-pill-box">
-          <div class="stat-label">Versione attiva</div>
-          <div class="stat-val" id="dash-versione">—</div>
+      <button class="modal-top-back" onclick="chiudiDashboardSistema()">←</button>
+      <h3 class="modal-titolo titolo-con-back">Versione &amp; Stato</h3>
+      <div class="dash-grid-grandi">
+        <div class="quadro-stato-grande">
+          <div class="quadro-stato-lbl">Versione attiva</div>
+          <div class="quadro-stato-val" id="dash-versione">—</div>
+          <div class="quadro-stato-sub" id="dash-stato-dati">In attesa dei dati</div>
         </div>
-        <div class="stat-pill-box">
-          <div class="stat-label">Ultimo aggiornamento</div>
-          <div class="stat-val" id="dash-ultimo-agg">—</div>
+        <div class="quadro-stato-grande">
+          <div class="quadro-stato-lbl">Wi-Fi &amp; Rete</div>
+          <div class="quadro-stato-val">
+            <span id="dash-wifi">Verifica...</span>
+            <span class="tacche-wifi" id="tacche-wifi">
+              <span class="tacca-bar b1"></span>
+              <span class="tacca-bar b2"></span>
+              <span class="tacca-bar b3"></span>
+              <span class="tacca-bar b4"></span>
+            </span>
+          </div>
+          <div class="quadro-stato-sub" id="dash-wifi-dettaglio">Controllo connessione</div>
         </div>
-        <div class="stat-pill-box">
-          <div class="stat-label">Prossimo controllo tra</div>
-          <div class="stat-val" id="dash-prossimo-agg">60m 00s</div>
+        <div class="quadro-stato-grande">
+          <div class="quadro-stato-lbl">Batteria tablet</div>
+          <div class="quadro-stato-val" id="dash-batteria">N/D</div>
+          <div class="quadro-stato-sub" id="dash-batteria-sub">Stato alimentazione</div>
         </div>
-        <div class="stat-pill-box">
-          <div class="stat-label">Batteria tablet</div>
-          <div class="stat-val" id="dash-batteria">N/D</div>
+        <div class="quadro-stato-grande">
+          <div class="quadro-stato-lbl">Ultimo aggiornamento</div>
+          <div class="quadro-stato-val" id="dash-ultimo-agg">—</div>
+          <div class="quadro-stato-sub" id="dash-prossimo-agg">Controllo tra: 60m 00s</div>
         </div>
       </div>
-      <a id="btn-aggiorna-reale" class="btn-ok-conferma" style="background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%);" target="_top" href="https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec" onclick="return gestisciClickAggiorna(event)">Aggiorna pagina ora</a>
-      <button class="btn-annulla-mod" onclick="chiudiDashboardSistema()">Chiudi</button>
+      <a id="btn-aggiorna-reale" class="btn-ok-conferma" style="background:#4f46e5;" target="_top" href="#" onclick="return gestisciClickAggiorna(event)">Aggiorna pagina ora</a>
     </div>
   </div>
 
-  <!-- PANNELLO PULIZIE -->
+  <div id="modal-chi-msg" class="modal-overlay">
+    <div class="modal-box modal-chi-msg-box">
+      <h3 class="modal-titolo" style="font-size:27px;">Chi sta scrivendo?</h3>
+      <div class="modal-sottotitolo">Tocca il tuo nome per pubblicare</div>
+      <div class="griglia-chi-msg-2x2" id="btns-chi-msg"></div>
+      <button class="btn-annulla-chiaro arancio" onclick="chiudiModalChiMsg()">Annulla</button>
+    </div>
+  </div>
+
+  <div id="modal-gestisci-msg" class="modal-overlay">
+    <div class="modal-box dash-sistema-box">
+      <h3 class="modal-titolo" style="margin-bottom:10px;">Messaggi in bacheca</h3>
+      <div class="lista-gestione" id="lista-msg-gestione"></div>
+      <button class="btn-annulla-chiaro" onclick="chiudiModalGestisciMsg()">Chiudi</button>
+    </div>
+  </div>
+
+  <div id="modal-azioni-msg" class="modal-overlay">
+    <div class="modal-box modal-azioni-box">
+      <h3 class="modal-titolo" id="azioni-msg-titolo">Messaggio</h3>
+      <div class="azioni-msg-testo" id="azioni-msg-testo"></div>
+      <button class="btn-azione-grande btn-azione-modifica" onclick="modificaMsgSelezionato()">Modifica messaggio</button>
+      <button class="btn-azione-grande btn-azione-cancella" onclick="cancellaMsgSelezionato()">Cancella</button>
+      <button class="btn-annulla-chiaro" style="margin-top:4px;" onclick="chiudiModalAzioniMsg()">Annulla</button>
+    </div>
+  </div>
+
+  <div id="modal-nuovo-prodotto" class="modal-overlay">
+    <div class="modal-box modal-nuovo-prod tema-cucina" id="box-nuovo-prodotto">
+      <button class="modal-top-back" onclick="chiudiModalNuovoProdotto()">←</button>
+      <h3 class="modal-titolo titolo-con-back" style="margin-bottom:8px;">Nuova scheda prodotto</h3>
+      <div class="display-nome-prod vuoto" id="display-nome-prod"></div>
+      <div class="riga-cat-scelta">
+        <button class="btn-nome-4 attivo" id="cat-btn-Cucina" onclick="scegliCategoriaNuovoProd('Cucina')">Cucina</button>
+        <button class="btn-nome-4" id="cat-btn-Bagno" onclick="scegliCategoriaNuovoProd('Bagno')">Bagno</button>
+        <button class="btn-nome-4" id="cat-btn-Altro" onclick="scegliCategoriaNuovoProd('Altro')">Altro</button>
+      </div>
+      <div class="tastiera-custom tastiera-compatta" id="tastiera-prodotto"></div>
+      <button class="btn-ok-conferma" onclick="confermaNuovoProdotto()">Conferma</button>
+      <div class="storico-box" style="margin-top:14px;max-height:140px;overflow-y:auto;">
+        <div class="storico-titolo">Elimina un prodotto esistente</div>
+        <div id="lista-elimina-prodotti"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-conferma-del-prod" class="modal-overlay">
+    <div class="modal-box modal-azioni-box">
+      <h3 class="modal-titolo">Confermi eliminazione?</h3>
+      <div class="azioni-msg-testo" id="testo-conferma-del-prod"></div>
+      <button class="btn-azione-grande btn-azione-cancella" onclick="eseguiEliminaProdotto()">Conferma eliminazione</button>
+      <button class="btn-annulla-chiaro" style="margin-top:4px;" onclick="chiudiConfermaDelProd()">Annulla</button>
+    </div>
+  </div>
+
+  <!-- ===== PANNELLI ===== -->
   <div id="pan-pulizie" class="pannello">
     <div class="header-pan">
-      <div class="header-sx">
-        <button class="btn-indietro" onclick="chiudiTutto()">← Indietro</button>
-        <h2>Turni Pulizie</h2>
-      </div>
-      <div class="header-dx-btns">
-        <button class="btn-chiudi" onclick="chiudiTutto()">Chiudi</button>
-      </div>
+      <div class="header-sx"><button class="btn-indietro" onclick="chiudiTutto()">← Indietro</button><h2>Turni Pulizie</h2></div>
+      <div class="header-dx-btns"><button class="btn-header" onclick="apriCronologiaPulizie()">Cronologia</button></div>
     </div>
     <div id="griglia-turni" class="griglia-tre-turni"></div>
   </div>
 
-  <!-- PANNELLO SPESA -->
-  <div id="pan-spesa" class="pannello">
+  <div id="pan-crono-pulizie" class="pannello">
     <div class="header-pan">
-      <div class="header-sx">
-        <button class="btn-indietro" onclick="chiudiTutto()">← Indietro</button>
-        <h2>Spesa della Casa</h2>
-      </div>
-      <div class="header-dx-btns">
-        <button class="btn-cronologia" onclick="apriCronologia()">Cronologia</button>
-        <button class="btn-chiudi" onclick="chiudiTutto()">Chiudi</button>
-      </div>
-    </div>
-
-    <div class="corpo-spesa">
-      <div class="riga-cat-cucina">
-        <div class="sezione-label">
-          <span id="ico-cat-cucina"></span>
-          <span>Cucina</span>
-        </div>
-        <div id="lista-cucina" class="griglia-wrap-prodotti"></div>
-      </div>
-
-      <div class="riga-cat-bagno">
-        <div class="sezione-label">
-          <span id="ico-cat-bagno"></span>
-          <span>Bagno</span>
-        </div>
-        <div id="lista-bagno" class="griglia-wrap-prodotti"></div>
-      </div>
-
-      <div class="riga-cat-altro">
-        <div class="sezione-label">
-          <span id="ico-cat-altro"></span>
-          <span>Altro</span>
-        </div>
-        <div id="lista-altro" class="griglia-wrap-prodotti"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- PANNELLO CRONOLOGIA & CONTEGGIO TOTALE -->
-  <div id="pan-cronologia" class="pannello">
-    <div class="header-pan">
-      <div class="header-sx">
-        <button class="btn-indietro" onclick="tornaASpesa()">← Indietro</button>
-        <h2>Cronologia &amp; Conteggi</h2>
-      </div>
-      <div class="header-dx-btns">
-        <button class="btn-chiudi" onclick="chiudiTutto()">Chiudi</button>
-      </div>
+      <div class="header-sx"><button class="btn-indietro" onclick="tornaAPulizie()">← Indietro</button><h2>Cronologia Pulizie</h2></div>
     </div>
     <div class="corpo-cronologia">
-      <div class="col-crono">
-        <h3>Totale volte comprato per prodotto</h3>
-        <div id="crono-conteggi" class="lista-crono-scroll"></div>
-      </div>
-      <div class="col-crono">
-        <h3>Ultimi acquisti registrati sul foglio</h3>
-        <div id="crono-recenti" class="lista-crono-scroll"></div>
-      </div>
+      <div class="col-crono"><h3>Storico pulizie</h3><div id="crono-pulizie-storico" class="lista-crono-scroll"></div></div>
     </div>
   </div>
 
-  <!-- MODAL VELOCE PRODOTTO -->
-  <div id="modal-spesa" class="modal-overlay">
-    <div class="modal-box" id="modal-spesa-box"></div>
+  <div id="pan-spesa" class="pannello">
+    <div class="header-pan">
+      <div class="header-sx"><button class="btn-indietro" onclick="chiudiTutto()">← Indietro</button><h2>Spesa della Casa</h2></div>
+      <div class="header-dx-btns">
+        <button class="btn-header" onclick="apriCronologia()">Cronologia</button>
+        <button class="btn-header" onclick="apriModalNuovoProdotto()">Modifica</button>
+      </div>
+    </div>
+    <div class="corpo-spesa">
+      <div class="riga-cat-cucina"><div class="sezione-label"><span id="ico-cat-cucina"></span><span>Cucina</span></div><div id="lista-cucina" class="griglia-wrap-prodotti"></div></div>
+      <div class="riga-cat-bagno"><div class="sezione-label"><span id="ico-cat-bagno"></span><span>Bagno</span></div><div id="lista-bagno" class="griglia-wrap-prodotti"></div></div>
+      <div class="riga-cat-altro"><div class="sezione-label"><span id="ico-cat-altro"></span><span>Altro</span></div><div id="lista-altro" class="griglia-wrap-prodotti"></div></div>
+    </div>
   </div>
 
-  <div id="toast">Registrato!</div>
+  <div id="pan-cronologia" class="pannello">
+    <div class="header-pan">
+      <div class="header-sx"><button class="btn-indietro" onclick="tornaASpesa()">← Indietro</button><h2>Cronologia &amp; Conteggi</h2></div>
+    </div>
+    <div class="corpo-cronologia">
+      <div class="col-crono"><h3>Totale volte comprato</h3><div id="crono-conteggi" class="lista-crono-scroll"></div></div>
+      <div class="col-crono"><h3>Ultimi acquisti</h3><div id="crono-recenti" class="lista-crono-scroll"></div></div>
+    </div>
+  </div>
+
+  <div id="pan-messaggi" class="pannello">
+    <div class="header-pan">
+      <div class="header-sx"><button class="btn-indietro" onclick="chiudiTutto()">← Indietro</button><h2 id="titolo-pan-messaggi">Scrivi un messaggio</h2></div>
+      <div class="header-dx-btns"><button class="btn-header" id="btn-gestisci-msg" onclick="apriModalGestisciMsg()">Gestisci (0)</button></div>
+    </div>
+    <div class="corpo-messaggi">
+      <div class="box-anteprima-msg" id="box-anteprima-msg">
+        <div class="anteprima-colonna">
+          <div class="etichetta-modifica" id="etichetta-modifica">Stai modificando un messaggio</div>
+          <div class="testo-anteprima-msg vuoto" id="bozza-messaggio"></div>
+        </div>
+        <button class="btn-invia-msg" id="btn-invia-msg" onclick="azionePrincipaleMsg()">Invia</button>
+      </div>
+      <div class="tastiera-custom" id="tastiera-custom"></div>
+    </div>
+  </div>
+
+  <div id="modal-spesa" class="modal-overlay"><div class="modal-box" id="modal-spesa-box"></div></div>
+  <div id="toast"><span id="toast-testo">Registrato!</span><button id="toast-btn-riprova" onclick="riprovaUltimaOperazione()">Riprova</button></div>
 
   <script>
-    var INTERVALLO_ORARIO_MS = 3600000; // 1 ora (imposta a 5000 per test veloci)
-    var FORZA_NOTTE_TEST = false; // Imposta a true per testare subito i colori sera/notte
+    var INTERVALLO_ORARIO_MS = 3600000;
+    var INTERVALLO_ROTAZIONE_MS = 14000;
+    var FORZA_GIORNO_TEST = false;
+    var FORZA_NOTTE_TEST = false;
+    var FORZA_FASCIA_TEST = '';
     var URL_APP_EXEC = 'https://script.google.com/macros/s/AKfycbwSOq-1paICEOUIeK7O2MyI-5TaFUukzTnlivv3glPmJuGwSRWPgz7QqN54J596I673/exec';
 
-    var datiCasa = null;
-    var personaSpesa = 'Giovanni';
-    var timerInattivita = null;
-    var timerToast = null;
-    var turnoApertoInline = null;
-    var sostitutoInline = false;
-    var prodottoSelezionato = null;
-    var operazioneInCorso = false;
-    var versioneCorrente = null;
-    var versioneAvvisata = null;
-    var aggiornamentoInCoda = false;
-    var timerRiavvio = null;
-    var timestampUltimoAgg = Date.now();
-    var timestampProssimoAgg = Date.now() + INTERVALLO_ORARIO_MS;
-    var statoBatteriaTesto = 'N/D';
-    var temaMeteoAttuale = '';
-    var èNotte = false;
+    var LISTA_LAYER = ['modal-conferma-del-prod','modal-sistema','modal-spesa','modal-chi-msg','modal-gestisci-msg','modal-azioni-msg','modal-nuovo-prodotto','pan-cronologia','pan-crono-pulizie','pan-pulizie','pan-spesa','pan-messaggi','pan-timer'];
+    var GIORNI_NOMI = ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+    var MESI_NOMI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 
-    function aggiornaLinkExec(nuovoUrl) {
-      if (nuovoUrl && nuovoUrl.indexOf('/exec') !== -1) {
-        URL_APP_EXEC = nuovoUrl;
-      }
-      var linkBtn = document.getElementById('btn-aggiorna-reale');
-      var linkBan = document.getElementById('banner-aggiornamento-top');
-      if (linkBtn) linkBtn.href = URL_APP_EXEC;
-      if (linkBan) linkBan.href = URL_APP_EXEC;
+    var datiCasa = null, personaSpesa = 'Giovanni', categoriaNuovoProdotto = 'Cucina', nomeNuovoProd = '', prodDaEliminare = '';
+    var timerInattivita = null, timerToast = null, timerFlashTurno = null, timerFlashProdotto = null;
+    var turnoApertoIdx = -1, sostitutoInline = false, prodottoSelezionato = null;
+    var ultimoTurnoConfermato = null, ultimoProdottoConfermato = null;
+    var operazioneInCorso = false, versioneCorrente = null, versioneAvvisata = null;
+    var aggiornamentoInCoda = false, timerRiavvio = null, ultimaAzioneRiprova = null;
+    var timestampUltimoAgg = Date.now(), timestampProssimoAgg = Date.now() + INTERVALLO_ORARIO_MS;
+    var statoBatteriaTesto = 'N/D', statoBatteriaSub = 'Stato alimentazione';
+    var statoDatiTesto = 'In attesa dei dati', temaMeteoAttuale = '', fasciaGiornoAttuale = 'fascia-pomeriggio';
+    var ultimoMinutoMostrato = '', eNotte = false;
+    var vistaAttuale = 0, rotazioneAttiva = true, pausaRotazioneFinoA = 0;
+    var bozzaMessaggio = '', idMsgInModifica = null, idMsgAzione = null;
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
+    function due(n) { return ('0' + n).slice(-2); }
+    function el(id) { return document.getElementById(id); }
 
-    function èDentroWrapperEsterno() {
-      try {
-        return window.top && window.top !== window && String(window.top.location.href || '').indexOf('googleusercontent.com') === -1;
-      } catch (e) {
-        return true;
-      }
-    }
+    /* ---------- STATO TIMER ---------- */
+    var timerSecondiRimanenti = 600, timerDurataIniziale = 600;
+    var timerEtichetta = 'Pasta', timerPresetId = 'preset-10';
+    var timerInEsecuzione = false, timerInSuono = false, timerFineTimestamp = 0;
+    var cifreTimer = '', intervalloSveglia = null;
 
-    function inviaMessaggioWrapper(testo) {
+    /* ---------- AUDIO ---------- */
+    var audioCtxGlobale = null, cacheWav = {};
+
+    function creaWav_(chiave, durata, fnCampione) {
       try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage(testo, '*');
+        if (cacheWav[chiave]) return cacheWav[chiave];
+        var sr = 11025, n = Math.floor(sr * durata), dataSize = n * 2;
+        var buffer = new ArrayBuffer(44 + dataSize), view = new DataView(buffer);
+        function ws(off, s) { for (var i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); }
+        ws(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+        view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+        view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+        ws(36, 'data'); view.setUint32(40, dataSize, true);
+        for (var i = 0; i < n; i++) {
+          var v = fnCampione(i / sr);
+          if (v > 0.95) v = 0.95; if (v < -0.95) v = -0.95;
+          view.setInt16(44 + i * 2, v * 32767, true);
         }
-      } catch (e1) {}
-      try {
-        if (window.top && window.top !== window) {
-          window.top.postMessage(testo, '*');
+        var bytes = new Uint8Array(buffer), bin = '';
+        for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+        var a = new Audio('data:audio/wav;base64,' + btoa(bin));
+        cacheWav[chiave] = a;
+        return a;
+      } catch (e) { return null; }
+    }
+
+    var MELODIA_TIMER = [[523.25, 0], [659.25, 0.17], [783.99, 0.34], [1046.5, 0.51], [783.99, 0.8], [1046.5, 0.97], [1318.51, 1.14]];
+
+    function campioneTimer_(t) {
+      var tot = 0;
+      for (var i = 0; i < MELODIA_TIMER.length; i++) {
+        var dt = t - MELODIA_TIMER[i][1];
+        if (dt >= 0 && dt < 0.7) {
+          var f = MELODIA_TIMER[i][0];
+          var env = Math.exp(-5 * dt) * Math.min(1, dt / 0.008);
+          tot += env * (0.3 * Math.sin(2 * Math.PI * f * t) + 0.08 * Math.sin(4 * Math.PI * f * t));
         }
-      } catch (e2) {}
+      }
+      return tot;
+    }
+    function campioneMessaggio_(t) {
+      var v = 0, s;
+      if (t < 0.16) v += 0.32 * Math.min(1, t / 0.01) * Math.max(0, 1 - t / 0.16) * Math.sin(2 * Math.PI * (700 * t + 3500 * t * t));
+      s = t - 0.11;
+      if (s >= 0 && s < 0.2) v += 0.24 * Math.min(1, s / 0.01) * Math.max(0, 1 - s / 0.2) * Math.sin(2 * Math.PI * (1000 * s + 4166 * s * s));
+      return v;
+    }
+    function campionePreset_(t) {
+      var note = [[440, 0], [554.37, 0.07]], tot = 0;
+      for (var i = 0; i < note.length; i++) {
+        var dt = t - note[i][1];
+        if (dt >= 0 && dt < 0.18) tot += 0.22 * Math.exp(-10 * dt) * Math.sin(2 * Math.PI * note[i][0] * t);
+      }
+      return tot;
+    }
+    function campioneAvvioTimer_(t) {
+      var note = [[587.33, 0], [880, 0.09]], tot = 0;
+      for (var i = 0; i < note.length; i++) {
+        var dt = t - note[i][1];
+        if (dt >= 0 && dt < 0.22) tot += 0.24 * Math.exp(-8 * dt) * Math.sin(2 * Math.PI * note[i][0] * t);
+      }
+      return tot;
+    }
+    function campioneAnnullaTimer_(t) {
+      if (t < 0.18) return 0.22 * Math.exp(-11 * t) * Math.sin(2 * Math.PI * (460 - 650 * t) * t);
+      return 0;
+    }
+    function campioneAzzeraTimer_(t) {
+      var v = 0;
+      if (t < 0.14) v += 0.22 * Math.exp(-12 * t) * Math.sin(2 * Math.PI * (520 - 500 * t) * t);
+      var s = t - 0.11;
+      if (s >= 0 && s < 0.16) v += 0.2 * Math.exp(-12 * s) * Math.sin(2 * Math.PI * (390 - 450 * s) * s);
+      return v;
+    }
+    function campioneProdotto_(t) {
+      var note = [[523.25, 0], [659.25, 0.08], [783.99, 0.16]], tot = 0;
+      for (var i = 0; i < note.length; i++) {
+        var dt = t - note[i][1];
+        if (dt >= 0 && dt < 0.3) tot += 0.22 * Math.exp(-7 * dt) * Math.sin(2 * Math.PI * note[i][0] * t);
+      }
+      return tot;
+    }
+    function wavPerTipo_(tipo) {
+      if (tipo === 'timer') return creaWav_('timer', 1.85, campioneTimer_);
+      if (tipo === 'messaggio') return creaWav_('messaggio', 0.32, campioneMessaggio_);
+      if (tipo === 'preset') return creaWav_('preset', 0.25, campionePreset_);
+      if (tipo === 'avvio_timer') return creaWav_('avvio_timer', 0.3, campioneAvvioTimer_);
+      if (tipo === 'annulla_timer') return creaWav_('annulla_timer', 0.2, campioneAnnullaTimer_);
+      if (tipo === 'azzera_timer') return creaWav_('azzera_timer', 0.3, campioneAzzeraTimer_);
+      return creaWav_('prodotto', 0.4, campioneProdotto_);
+    }
+    function sbloccaAudio_() {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      try {
+        if (AudioCtx) {
+          if (!audioCtxGlobale) audioCtxGlobale = new AudioCtx();
+          if (audioCtxGlobale.state === 'suspended' && audioCtxGlobale.resume) audioCtxGlobale.resume();
+        } else {
+          var tag = wavPerTipo_('timer');
+          if (tag && tag.load) tag.load();
+        }
+      } catch (e) {}
+      return audioCtxGlobale;
+    }
+    function avviaOsc_(osc, t) { if (osc.start) osc.start(t); else if (osc.noteOn) osc.noteOn(t); }
+    function fermaOsc_(osc, t) { if (osc.stop) osc.stop(t); else if (osc.noteOff) osc.noteOff(t); }
+    function sweep_(ctx, t0, f0, f1, durSweep, picco, durTot) {
+      var osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.connect(g); g.connect(ctx.destination);
+      osc.frequency.setValueAtTime(f0, t0); osc.frequency.exponentialRampToValueAtTime(f1, t0 + durSweep);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(picco, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + durTot);
+      avviaOsc_(osc, t0); fermaOsc_(osc, t0 + durTot + 0.02);
+    }
+    function campana_(ctx, t0, freq, picco) {
+      var g = ctx.createGain(); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(picco, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.6);
+      var o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
+      o1.type = 'sine'; o2.type = 'sine';
+      o1.frequency.setValueAtTime(freq, t0); o2.frequency.setValueAtTime(freq * 2, t0);
+      g2.gain.setValueAtTime(0.27, t0);
+      o1.connect(g); o2.connect(g2); g2.connect(g);
+      avviaOsc_(o1, t0); avviaOsc_(o2, t0); fermaOsc_(o1, t0 + 0.65); fermaOsc_(o2, t0 + 0.65);
+    }
+    function suonaConferma(tipo) {
+      var ok = false;
+      try {
+        var ctx = sbloccaAudio_();
+        if (ctx && ctx.state !== 'closed') {
+          var now = ctx.currentTime, i;
+          if (tipo === 'timer') {
+            for (i = 0; i < MELODIA_TIMER.length; i++) campana_(ctx, now + MELODIA_TIMER[i][1], MELODIA_TIMER[i][0], 0.3);
+          } else if (tipo === 'messaggio') {
+            sweep_(ctx, now, 700, 1400, 0.1, 0.3, 0.16);
+            sweep_(ctx, now + 0.11, 1000, 2000, 0.12, 0.22, 0.2);
+          } else if (tipo === 'preset') {
+            campana_(ctx, now, 440, 0.18); campana_(ctx, now + 0.07, 554.37, 0.2);
+          } else if (tipo === 'avvio_timer') {
+            campana_(ctx, now, 587.33, 0.22); campana_(ctx, now + 0.09, 880, 0.24);
+          } else if (tipo === 'annulla_timer') {
+            sweep_(ctx, now, 460, 240, 0.15, 0.22, 0.18);
+          } else if (tipo === 'azzera_timer') {
+            sweep_(ctx, now, 520, 440, 0.12, 0.2, 0.14);
+            sweep_(ctx, now + 0.11, 390, 310, 0.14, 0.2, 0.16);
+          } else {
+            campana_(ctx, now, 523.25, 0.22); campana_(ctx, now + 0.08, 659.25, 0.22); campana_(ctx, now + 0.16, 783.99, 0.22);
+          }
+          ok = true;
+        }
+      } catch (e) { ok = false; }
+      if (!ok) {
+        try { var a = wavPerTipo_(tipo); if (a) { a.currentTime = 0; a.play(); } } catch (e2) {}
+      }
     }
 
-    function notificaStatoSchermata() {
-      var èHome = !èPannelloAperto();
-      inviaMessaggioWrapper(èHome ? 'STATO_HOME_VISIBILE' : 'STATO_PANNELLO_APERTO');
+    /* ---------- TIMER ---------- */
+    function formattaCountdown(totSec) {
+      var s = Math.max(0, Math.floor(totSec));
+      var ore = Math.floor(s / 3600), min = Math.floor((s % 3600) / 60), sec = s % 60;
+      if (ore > 0) return ore + ':' + due(min) + ':' + due(sec);
+      return due(min) + ':' + due(sec);
+    }
+    function secondiDaCifre_(c) {
+      var p = ('000000' + c).slice(-6);
+      return Number(p.slice(0, 2)) * 3600 + Number(p.slice(2, 4)) * 60 + Number(p.slice(4, 6));
+    }
+    function testoDigitazione_() {
+      var p = ('000000' + cifreTimer).slice(-6);
+      return p.slice(0, 2) + ':' + p.slice(2, 4) + ':' + p.slice(4, 6);
+    }
+    function premiTastoTimer(d) {
+      sbloccaAudio_(); fermaSuonoSveglia(); timerInEsecuzione = false;
+      if (cifreTimer === '' && Number(d) === 0) return;
+      var candidati = cifreTimer + d;
+      if (candidati.length > 6) return;
+      cifreTimer = candidati;
+      timerPresetId = ''; timerEtichetta = 'Manuale';
+      timerSecondiRimanenti = secondiDaCifre_(cifreTimer);
+      timerDurataIniziale = timerSecondiRimanenti;
+      aggiornaTimerUI(); resetTimer();
+    }
+    function cancellaTastoTimer() {
+      sbloccaAudio_(); fermaSuonoSveglia(); timerInEsecuzione = false;
+      cifreTimer = cifreTimer.slice(0, -1);
+      timerSecondiRimanenti = secondiDaCifre_(cifreTimer);
+      timerDurataIniziale = timerSecondiRimanenti;
+      suonaConferma('annulla_timer');
+      aggiornaTimerUI(); resetTimer();
+    }
+    function aggiornaTimerUI() {
+      var elTempo = el('lbl-timer-tempo'), elStato = el('lbl-timer-stato'), elBox = el('box-countdown-timer');
+      var elBtnSS = el('btn-timer-startstop'), elAzNorm = el('azioni-timer-normali'), elAzSuo = el('azioni-timer-suonato');
+      var pillHome = el('pill-timer-home');
+      if (elTempo) elTempo.innerText = cifreTimer ? testoDigitazione_() : formattaCountdown(timerSecondiRimanenti);
+      if (timerInSuono) {
+        elBox.className = 'riquadro-timer-alto suonando';
+        elStato.innerText = 'Tempo scaduto · ' + timerEtichetta;
+        elAzNorm.style.display = 'none'; elAzSuo.style.display = 'flex';
+      } else {
+        elBox.className = 'riquadro-timer-alto';
+        if (cifreTimer) elStato.innerText = 'Imposta il tempo';
+        else elStato.innerText = timerInEsecuzione ? ('In corso · ' + timerEtichetta) : (timerEtichetta + ' · Pronto');
+        elAzNorm.style.display = 'flex'; elAzSuo.style.display = 'none';
+        elBtnSS.innerText = timerInEsecuzione ? 'Pausa' : 'Avvia';
+        elBtnSS.className = timerInEsecuzione ? 'btn-az-split btn-timer-pausa' : 'btn-az-split btn-timer-avvia';
+      }
+      var idsPreset = ['preset-10', 'preset-30', 'preset-60'];
+      for (var i = 0; i < idsPreset.length; i++) {
+        var bp = el(idsPreset[i]);
+        if (bp) bp.className = (idsPreset[i] === timerPresetId) ? 'btn-preset-split attivo' : 'btn-preset-split';
+      }
+      if (pillHome) {
+        if (timerInSuono) { pillHome.innerText = '⏰ Timer scaduto! Tocca'; pillHome.style.display = 'inline-block'; }
+        else if (timerInEsecuzione || (timerSecondiRimanenti !== timerDurataIniziale && timerSecondiRimanenti > 0)) { pillHome.innerText = '⏱ ' + formattaCountdown(timerSecondiRimanenti); pillHome.style.display = 'inline-block'; }
+        else pillHome.style.display = 'none';
+      }
+    }
+    function fermaSuonoSveglia() {
+      timerInSuono = false; clearInterval(intervalloSveglia); intervalloSveglia = null;
+      try { for (var k in cacheWav) { if (cacheWav[k] && cacheWav[k].pause) cacheWav[k].pause(); } } catch (e) {}
+    }
+    function mostraSchermataTimerSenzaRicarica_() {
+      pausaRotazioneFinoA = Date.now() + 60000;
+      turnoApertoIdx = -1; sostitutoInline = false; prodottoSelezionato = null;
+      for (var i = 0; i < LISTA_LAYER.length; i++) el(LISTA_LAYER[i]).style.display = (LISTA_LAYER[i] === 'pan-timer') ? 'flex' : 'none';
+      aggiornaStatoAnimazioniBody_();
+      aggiornaTimerUI(); notificaStatoSchermata();
+    }
+    function avviaSuonoSveglia() {
+      fermaSuonoSveglia(); timerInSuono = true; timerInEsecuzione = false; timerSecondiRimanenti = 0;
+      mostraSchermataTimerSenzaRicarica_(); suonaConferma('timer');
+      intervalloSveglia = setInterval(function() {
+        if (!timerInSuono) { clearInterval(intervalloSveglia); return; }
+        suonaConferma('timer');
+      }, 3000);
+    }
+    function selezionaPresetTimer(secondi, etichetta, presetId) {
+      sbloccaAudio_(); fermaSuonoSveglia(); suonaConferma('preset');
+      cifreTimer = ''; timerInEsecuzione = false;
+      timerDurataIniziale = secondi; timerSecondiRimanenti = secondi;
+      timerEtichetta = etichetta; timerPresetId = presetId;
+      aggiornaTimerUI(); mostraToast('Impostato: ' + etichetta, 1200); resetTimer();
+    }
+    function toggleAvviaPausaTimer() {
+      sbloccaAudio_(); fermaSuonoSveglia();
+      if (!timerInEsecuzione) {
+        if (timerSecondiRimanenti <= 0) timerSecondiRimanenti = timerDurataIniziale;
+        if (timerSecondiRimanenti <= 0) { mostraToast('Imposta prima un tempo!', 1600); return; }
+        cifreTimer = ''; timerFineTimestamp = Date.now() + (timerSecondiRimanenti * 1000); timerInEsecuzione = true;
+        suonaConferma('avvio_timer');
+      } else {
+        timerSecondiRimanenti = Math.max(0, Math.ceil((timerFineTimestamp - Date.now()) / 1000)); timerInEsecuzione = false;
+        suonaConferma('annulla_timer');
+      }
+      aggiornaTimerUI(); resetTimer();
+    }
+    function azzeraTimer() {
+      fermaSuonoSveglia(); cifreTimer = ''; timerInEsecuzione = false;
+      timerSecondiRimanenti = timerDurataIniziale;
+      suonaConferma('azzera_timer');
+      aggiornaTimerUI(); mostraToast('Timer azzerato', 1200); resetTimer();
+    }
+    function bloccaEliminaTimerSuonato() {
+      fermaSuonoSveglia(); cifreTimer = ''; timerInEsecuzione = false;
+      timerSecondiRimanenti = timerDurataIniziale;
+      suonaConferma('annulla_timer');
+      aggiornaTimerUI(); chiudiTutto();
+    }
+    function aggiungiMinutiTimer(minuti) {
+      sbloccaAudio_(); fermaSuonoSveglia(); cifreTimer = '';
+      timerSecondiRimanenti = minuti * 60; timerFineTimestamp = Date.now() + (timerSecondiRimanenti * 1000); timerInEsecuzione = true;
+      suonaConferma('avvio_timer');
+      aggiornaTimerUI(); resetTimer();
+    }
+    setInterval(function() {
+      if (timerInEsecuzione && !timerInSuono) {
+        var residui = Math.ceil((timerFineTimestamp - Date.now()) / 1000);
+        if (residui <= 0) { timerSecondiRimanenti = 0; aggiornaTimerUI(); avviaSuonoSveglia(); }
+        else if (residui !== timerSecondiRimanenti) { timerSecondiRimanenti = residui; aggiornaTimerUI(); }
+      }
+    }, 500);
+
+    /* ---------- WI-FI TACCHE & STATO BACHECA ---------- */
+    function aggiornaWifiUI_() {
+      var elWifi = el('dash-wifi'), boxTacche = el('tacche-wifi'), elSub = el('dash-wifi-dettaglio');
+      if (!elWifi || !boxTacche) return;
+      var online = (typeof navigator.onLine === 'boolean') ? navigator.onLine : true;
+      var tacche = 0, statoLabel = 'Offline', classeTacca = 'off', subText = 'Nessuna rete rilevata';
+
+      if (online) {
+        var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        var eff = (conn && conn.effectiveType) ? String(conn.effectiveType).toLowerCase() : '';
+        var dl = (conn && typeof conn.downlink === 'number') ? conn.downlink : null;
+        if (eff === 'slow-2g' || eff === '2g' || (dl !== null && dl < 0.5)) {
+          tacche = 1; statoLabel = 'Debole'; classeTacca = 'debole'; subText = 'Segnale o banda ridotta';
+        } else if (eff === '3g' || (dl !== null && dl < 2)) {
+          tacche = 2; statoLabel = 'Discreto'; classeTacca = 'debole'; subText = 'Connessione moderata';
+        } else if (statoDatiTesto === 'Errore rete') {
+          tacche = 2; statoLabel = 'Instabile'; classeTacca = 'debole'; subText = 'Online ma fogli non raggiunti';
+        } else if (eff === '4g' || (dl !== null && dl >= 5)) {
+          tacche = 4; statoLabel = 'Ottimo'; classeTacca = 'attiva'; subText = 'Connesso e reattivo';
+        } else {
+          tacche = 3; statoLabel = 'Connesso'; classeTacca = 'attiva'; subText = 'Rete attiva verso Google';
+        }
+      }
+
+      elWifi.innerText = statoLabel;
+      if (elSub) elSub.innerText = subText;
+      var barre = boxTacche.getElementsByTagName('span');
+      for (var i = 0; i < barre.length; i++) {
+        var baseClass = barre[i].className.replace(/\s+(attiva|debole|off)/g, '');
+        barre[i].className = (i < tacche) ? (baseClass + ' ' + classeTacca) : baseClass;
+      }
     }
 
+    window.addEventListener('online', aggiornaWifiUI_, false);
+    window.addEventListener('offline', aggiornaWifiUI_, false);
+
+    function aggiornaLinkExec(u) {
+      if (u && u.indexOf('/exec') !== -1) URL_APP_EXEC = u;
+      el('btn-aggiorna-reale').href = URL_APP_EXEC;
+      el('banner-aggiornamento-top').href = URL_APP_EXEC;
+    }
+    function dentroWrapperEsterno() {
+      try { return window.top && window.top !== window && String(window.top.location.href || '').indexOf('googleusercontent.com') === -1; } catch (e) { return true; }
+    }
+    function inviaMessaggioWrapper(t) {
+      try { if (window.parent && window.parent !== window) window.parent.postMessage(t, '*'); } catch (e1) {}
+      try { if (window.top && window.top !== window) window.top.postMessage(t, '*'); } catch (e2) {}
+    }
+    function notificaStatoSchermata() { inviaMessaggioWrapper(!pannelloAperto() ? 'STATO_HOME_VISIBILE' : 'STATO_PANNELLO_APERTO'); }
     function gestisciClickAggiorna(ev) {
-      document.getElementById('modal-sistema').style.display = 'none';
+      el('modal-sistema').style.display = 'none';
+      aggiornaStatoAnimazioniBody_();
       notificaStatoSchermata();
       impostaAloneAggiornamento(true, 'Aggiornamento pagina in corso');
-      if (èDentroWrapperEsterno()) {
-        if (ev && ev.preventDefault) ev.preventDefault();
-        inviaMessaggioWrapper('RICARICA_BACHECA');
-        return false;
-      }
+      if (dentroWrapperEsterno()) { if (ev && ev.preventDefault) ev.preventDefault(); inviaMessaggioWrapper('RICARICA_BACHECA'); return false; }
       return true;
     }
-
-    function formattaOrarioBreve(dt) {
-      var hh = ('0' + dt.getHours()).slice(-2);
-      var mm = ('0' + dt.getMinutes()).slice(-2);
-      return hh + ':' + mm;
-    }
-
     function aggiornaInfoVersioneUI() {
-      var elVer = document.getElementById('lbl-versione');
+      var elVer = el('lbl-versione');
       if (elVer) elVer.innerText = versioneCorrente || '—';
-
-      var dVer = document.getElementById('dash-versione');
-      var dUlt = document.getElementById('dash-ultimo-agg');
-      var dPros = document.getElementById('dash-prossimo-agg');
-      var dBatt = document.getElementById('dash-batteria');
-
+      var dVer = el('dash-versione'), dUlt = el('dash-ultimo-agg'), dPros = el('dash-prossimo-agg');
+      var dBatt = el('dash-batteria'), dBattSub = el('dash-batteria-sub'), dDati = el('dash-stato-dati');
+      var u = new Date(timestampUltimoAgg);
       if (dVer) dVer.innerText = versioneCorrente || '—';
-      if (dUlt) dUlt.innerText = formattaOrarioBreve(new Date(timestampUltimoAgg));
+      if (dUlt) dUlt.innerText = due(u.getHours()) + ':' + due(u.getMinutes());
       if (dBatt) dBatt.innerText = statoBatteriaTesto;
-
+      if (dBattSub) dBattSub.innerText = statoBatteriaSub;
+      if (dDati) dDati.innerText = statoDatiTesto;
       if (dPros) {
-        var residuoSec = Math.max(0, Math.floor((timestampProssimoAgg - Date.now()) / 1000));
-        var min = Math.floor(residuoSec / 60);
-        var sec = residuoSec % 60;
-        var mmStr = ('0' + min).slice(-2);
-        var ssStr = ('0' + sec).slice(-2);
-        dPros.innerText = mmStr + 'm ' + ssStr + 's';
+        var r = Math.max(0, Math.floor((timestampProssimoAgg - Date.now()) / 1000));
+        dPros.innerText = 'Controllo tra: ' + due(Math.floor(r / 60)) + 'm ' + due(r % 60) + 's';
       }
+      aggiornaWifiUI_();
     }
-
-    function aggiornaClasseBody() {
-      var classi = [];
-      if (èNotte) {
-        classi.push('modalita-notte');
-      } else if (temaMeteoAttuale) {
-        classi.push(temaMeteoAttuale);
-      }
-      if (aggiornamentoInCoda) classi.push('alone-aggiornamento');
-      document.body.className = classi.join(' ');
-    }
-
-    function impostaAloneAggiornamento(attivo, testoBanner) {
-      var banner = document.getElementById('banner-aggiornamento-top');
-      var testoSpan = document.getElementById('testo-banner-agg');
-      if (attivo) {
-        aggiornamentoInCoda = true;
-        aggiornaClasseBody();
-        if (testoSpan) {
-          testoSpan.innerText = testoBanner || 'Aggiornamento pagina';
-        }
-        if (banner) {
-          banner.style.display = 'block';
+    function aggiornaStatoAnimazioniBody_() {
+      if (pannelloAperto()) {
+        if (document.body.className.indexOf('pannello-aperto') === -1) {
+          document.body.className += (document.body.className ? ' ' : '') + 'pannello-aperto';
         }
       } else {
-        aggiornamentoInCoda = false;
-        aggiornaClasseBody();
-        if (banner) {
-          banner.style.display = 'none';
+        document.body.className = document.body.className.replace(/\bpannello-aperto\b/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+      }
+    }
+    function aggiornaClasseBody() {
+      var c = [];
+      if (eNotte) c.push('modalita-notte');
+      else { if (fasciaGiornoAttuale) c.push(fasciaGiornoAttuale); if (temaMeteoAttuale) c.push(temaMeteoAttuale); }
+      if (aggiornamentoInCoda) c.push('alone-aggiornamento');
+      if (pannelloAperto()) c.push('pannello-aperto');
+      document.body.className = c.join(' ');
+    }
+    function impostaAloneAggiornamento(attivo, testoBanner) {
+      var b = el('banner-aggiornamento-top'), t = el('testo-banner-agg');
+      aggiornamentoInCoda = !!attivo;
+      aggiornaClasseBody();
+      if (attivo) { if (t) t.innerText = testoBanner || 'Aggiornamento pagina'; if (b) b.style.display = 'block'; }
+      else if (b) b.style.display = 'none';
+    }
+    function pannelloAperto() {
+      for (var i = 0; i < LISTA_LAYER.length; i++) if (el(LISTA_LAYER[i]).style.display === 'flex') return true;
+      return false;
+    }
+    function applicaAggiornamentoSePronto() {
+      if (!aggiornamentoInCoda) return;
+      if (operazioneInCorso || pannelloAperto()) { impostaAloneAggiornamento(true, 'Nuova versione pronta — attendo fine operazione'); return; }
+      clearTimeout(timerRiavvio);
+      impostaAloneAggiornamento(true, 'Nuova versione disponibile — riavvio (o tocca qui)');
+      timerRiavvio = setTimeout(function() {
+        if (!operazioneInCorso && !pannelloAperto()) {
+          if (dentroWrapperEsterno()) inviaMessaggioWrapper('RICARICA_BACHECA');
+          else { try { window.open(URL_APP_EXEC, '_top'); } catch (e2) {} }
         }
+      }, 2200);
+    }
+    function gestisciVersione(res) {
+      if (!res) return;
+      if (res.urlApp) aggiornaLinkExec(res.urlApp);
+      if (!res.versione) return;
+      if (!versioneCorrente) { versioneCorrente = res.versione; aggiornaInfoVersioneUI(); return; }
+      if (res.versione !== versioneCorrente) {
+        if (versioneAvvisata !== res.versione) { versioneAvvisata = res.versione; impostaAloneAggiornamento(true, 'Nuova versione disponibile'); }
+        applicaAggiornamentoSePronto();
+      } else {
+        versioneAvvisata = null;
+        if (aggiornamentoInCoda) { clearTimeout(timerRiavvio); impostaAloneAggiornamento(false); }
+        aggiornaInfoVersioneUI();
       }
     }
+    function apriDashboardSistema() { pausaRotazioneFinoA = Date.now() + 30000; aggiornaInfoVersioneUI(); el('modal-sistema').style.display = 'flex'; aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); resetTimer(); }
+    function chiudiDashboardSistema() { el('modal-sistema').style.display = 'none'; aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); applicaAggiornamentoSePronto(); }
 
+    /* ---------- ICONE ---------- */
     function svgIcona(tipo, size) {
-      var s = size || 24;
-      var common = 'width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
-      if (tipo === 'sync') {
-        return '<svg ' + common + '><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
-      }
-      if (tipo === 'check_pulizie') {
-        return '<svg ' + common + '><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
-      }
-      if (tipo === 'carrello') {
-        return '<svg ' + common + '><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
-      }
-      if (tipo === 'sole') {
-        return '<svg ' + common + '><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity="0.2"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
-      }
-      if (tipo === 'nuvola') {
-        return '<svg ' + common + '><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor" fill-opacity="0.16"/></svg>';
-      }
-      if (tipo === 'pioggia') {
-        return '<svg ' + common + '><path d="M16 13v7"/><path d="M8 13v7"/><path d="M12 15v7"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25" fill="currentColor" fill-opacity="0.15"/></svg>';
-      }
-      if (tipo === 'sapone_piatti') {
-        return '<svg ' + common + '><path d="M7 21h10l1-11H6l1 11z"/><path d="M10 10V6a2 2 0 0 1 4 0v4"/><path d="M12 4V2"/><circle cx="16" cy="5" r="1"/><circle cx="19" cy="7" r="0.8"/></svg>';
-      }
-      if (tipo === 'sapone_mani') {
-        return '<svg ' + common + '><rect x="7" y="10" width="10" height="11" rx="2"/><path d="M10 10V6h4v4"/><path d="M9 4h7l2 2"/></svg>';
-      }
-      if (tipo === 'cucina') {
-        return '<svg ' + common + '><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>';
-      }
-      if (tipo === 'bagno') {
-        return '<svg ' + common + '><path d="M4 12h16a1 1 0 0 1 1 1v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-3a1 1 0 0 1 1-1z"/><path d="M6 12V5a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v1"/></svg>';
-      }
-      if (tipo === 'carta') {
-        return '<svg ' + common + '><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6"/><path d="M9 11h6"/><path d="M9 15h4"/></svg>';
-      }
-      return '<svg ' + common + '><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>';
+      var s = size || 24, cm = 'width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+      if (tipo === 'sync') return '<svg ' + cm + '><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
+      if (tipo === 'check_pulizie') return '<svg ' + cm + '><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>';
+      if (tipo === 'carrello') return '<svg ' + cm + '><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
+      if (tipo === 'invia_msg') return '<svg ' + cm + '><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
+      if (tipo === 'sole') return '<svg ' + cm + '><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity="0.22"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+      if (tipo === 'nuvola') return '<svg ' + cm + '><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor" fill-opacity="0.2"/></svg>';
+      if (tipo === 'pioggia') return '<svg ' + cm + '><path d="M16 13v7"/><path d="M8 13v7"/><path d="M12 15v7"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25" fill="currentColor" fill-opacity="0.18"/></svg>';
+      if (tipo === 'sapone_piatti') return '<svg ' + cm + '><path d="M7 21h10l1-11H6l1 11z"/><path d="M10 10V6a2 2 0 0 1 4 0v4"/></svg>';
+      if (tipo === 'sapone_mani') return '<svg ' + cm + '><rect x="7" y="10" width="10" height="11" rx="2"/><path d="M10 10V6h4v4"/></svg>';
+      if (tipo === 'cucina') return '<svg ' + cm + '><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/></svg>';
+      if (tipo === 'bagno') return '<svg ' + cm + '><path d="M4 12h16a1 1 0 0 1 1 1v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-3a1 1 0 0 1 1-1z"/></svg>';
+      if (tipo === 'carta') return '<svg ' + cm + '><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6"/><path d="M9 11h6"/></svg>';
+      return '<svg ' + cm + '><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>';
     }
-
-    function iconaPerProdotto(nomeProd, catProd, size) {
-      var sz = size || 24;
-      var n = String(nomeProd || '').toLowerCase();
-      var c = String(catProd || '').toLowerCase();
-      if (n.indexOf('piatti') !== -1 || n.indexOf('sgrass') !== -1 || n.indexOf('detersiv') !== -1) {
-        return svgIcona('sapone_piatti', sz);
-      }
-      if (n.indexOf('mani') !== -1 || n.indexOf('sapone') !== -1 || n.indexOf('bagnoschiuma') !== -1 || n.indexOf('shampoo') !== -1) {
-        return svgIcona('sapone_mani', sz);
-      }
-      if (n.indexOf('carta') !== -1 || n.indexOf('rotol') !== -1 || n.indexOf('scottex') !== -1 || n.indexOf('fazzol') !== -1) {
-        return svgIcona('carta', sz);
-      }
+    function tipoIconaDaTestoMeteo(testo) {
+      var low = String(testo || '').toLowerCase();
+      if (low.indexOf('piogg') !== -1 || low.indexOf('rovesc') !== -1 || low.indexOf('tempor') !== -1 || low.indexOf('neve') !== -1) return 'pioggia';
+      if (low.indexOf('nuvol') !== -1 || low.indexOf('nebb') !== -1 || low.indexOf('variab') !== -1) return 'nuvola';
+      return 'sole';
+    }
+    function iconaPerProdotto(n, c, sz) {
+      n = String(n || '').toLowerCase(); c = String(c || '').toLowerCase();
+      if (n.indexOf('piatti') !== -1 || n.indexOf('sgrass') !== -1 || n.indexOf('detersiv') !== -1) return svgIcona('sapone_piatti', sz);
+      if (n.indexOf('mani') !== -1 || n.indexOf('sapone') !== -1 || n.indexOf('bagnoschiuma') !== -1) return svgIcona('sapone_mani', sz);
+      if (n.indexOf('carta') !== -1 || n.indexOf('rotol') !== -1 || n.indexOf('scottex') !== -1) return svgIcona('carta', sz);
       if (c.indexOf('bagno') !== -1) return svgIcona('bagno', sz);
       if (c.indexOf('cucina') !== -1) return svgIcona('cucina', sz);
       return svgIcona('altro', sz);
     }
-
-    function categoriaMacro(catProd, nomeProd) {
-      var c = String(catProd || '').toLowerCase().trim();
-      var n = String(nomeProd || '').toLowerCase().trim();
-      if (c.indexOf('bagno') !== -1 || n.indexOf('mani') !== -1 || n.indexOf('igien') !== -1 || n.indexOf('bagno') !== -1) {
-        return 'bagno';
-      }
-      if (c.indexOf('cucina') !== -1 || n.indexOf('piatti') !== -1 || n.indexOf('cucina') !== -1 || n.indexOf('spugn') !== -1) {
-        return 'cucina';
-      }
+    function categoriaMacro(c, n) {
+      c = String(c || '').toLowerCase(); n = String(n || '').toLowerCase();
+      if (c.indexOf('bagno') !== -1) return 'bagno';
+      if (c.indexOf('cucina') !== -1) return 'cucina';
+      if (c.indexOf('altro') !== -1) return 'altro';
+      if (n.indexOf('mani') !== -1 || n.indexOf('igien') !== -1 || n.indexOf('bagno') !== -1) return 'bagno';
+      if (n.indexOf('piatti') !== -1 || n.indexOf('cucina') !== -1 || n.indexOf('spugn') !== -1) return 'cucina';
       return 'altro';
     }
-
-    function temaTurnoClasse(nomeBlocco) {
-      var b = String(nomeBlocco || '').toLowerCase();
+    function temaTurnoClasse(b) {
+      b = String(b || '').toLowerCase();
       if (b.indexOf('bagno') !== -1) return 'turno-bagno';
       if (b.indexOf('cucina') !== -1) return 'turno-cucina';
       return 'turno-altro';
     }
 
-    function inizializzaIconeFisse() {
-      document.getElementById('ico-sync-mini').innerHTML = svgIcona('sync', 14);
-      document.getElementById('meteo-icona-hero').innerHTML = svgIcona('sole', 44);
-      document.getElementById('ico-btn-pulizie').innerHTML = svgIcona('check_pulizie', 22);
-      document.getElementById('ico-btn-spesa').innerHTML = svgIcona('carrello', 22);
-      document.getElementById('ico-cat-cucina').innerHTML = svgIcona('cucina', 18);
-      document.getElementById('ico-cat-bagno').innerHTML = svgIcona('bagno', 18);
-      document.getElementById('ico-cat-altro').innerHTML = svgIcona('altro', 18);
-    }
-    inizializzaIconeFisse();
+    el('ico-sync-mini').innerHTML = svgIcona('sync', 14);
+    el('meteo-icona-hero').innerHTML = svgIcona('sole', 38);
+    el('vista-meteo-ico-big').innerHTML = svgIcona('sole', 46);
+    el('ico-btn-pulizie').innerHTML = svgIcona('check_pulizie', 20);
+    el('ico-btn-spesa').innerHTML = svgIcona('carrello', 20);
+    el('ico-btn-note').innerHTML = svgIcona('invia_msg', 20);
+    el('ico-cat-cucina').innerHTML = svgIcona('cucina', 18);
+    el('ico-cat-bagno').innerHTML = svgIcona('bagno', 18);
+    el('ico-cat-altro').innerHTML = svgIcona('altro', 18);
+    aggiornaLinkExec(URL_APP_EXEC);
+    aggiornaWifiUI_();
 
+    /* ---------- OROLOGIO ---------- */
     function controllaFasciaNotte(now) {
-      if (FORZA_NOTTE_TEST) {
-        if (!èNotte) {
-          èNotte = true;
-          aggiornaClasseBody();
-        }
-        return;
-      }
-      var ore = now.getHours();
-      var minuti = now.getMinutes();
-      var minutiTotali = ore * 60 + minuti;
-      var nuovoStatoNotte = (minutiTotali >= 1350 || minutiTotali < 420);
-      if (nuovoStatoNotte !== èNotte) {
-        èNotte = nuovoStatoNotte;
-        aggiornaClasseBody();
-      }
+      var ore = now.getHours(), minTot = ore * 60 + now.getMinutes();
+      var nuovaNotte = FORZA_GIORNO_TEST ? false : (FORZA_NOTTE_TEST ? true : (minTot >= 1350 || minTot < 420));
+      var nuovaFascia = 'fascia-pomeriggio', saluto = 'Buon pomeriggio';
+      if (nuovaNotte) { nuovaFascia = 'fascia-tramonto'; saluto = 'Buonanotte'; }
+      else if (FORZA_FASCIA_TEST === 'mattina' || (!FORZA_FASCIA_TEST && ore >= 7 && ore < 12)) { nuovaFascia = 'fascia-mattina'; saluto = 'Buongiorno'; }
+      else if (FORZA_FASCIA_TEST === 'tramonto' || (!FORZA_FASCIA_TEST && ore >= 17)) { nuovaFascia = 'fascia-tramonto'; saluto = 'Buonasera'; }
+      el('lbl-saluto-centrale').innerText = saluto;
+      if (nuovaNotte !== eNotte || nuovaFascia !== fasciaGiornoAttuale) { eNotte = nuovaNotte; fasciaGiornoAttuale = nuovaFascia; aggiornaClasseBody(); }
     }
-
     function aggiornaOra() {
       var now = new Date();
-      var hh = ('0' + now.getHours()).slice(-2);
-      var mm = ('0' + now.getMinutes()).slice(-2);
-      document.getElementById('ora').innerText = hh + ':' + mm;
-      var opt = { weekday: 'long', day: 'numeric', month: 'long' };
-      document.getElementById('data').innerText = now.toLocaleDateString('it-IT', opt);
-      controllaFasciaNotte(now);
-      aggiornaPillTurniHome();
-      aggiornaInfoVersioneUI();
+      var hhmm = due(now.getHours()) + ':' + due(now.getMinutes());
+      el('ora').innerText = hhmm;
+      el('secondi').innerText = ':' + due(now.getSeconds());
+      if (hhmm !== ultimoMinutoMostrato) {
+        ultimoMinutoMostrato = hhmm;
+        el('data').innerText = GIORNI_NOMI[now.getDay()] + ' ' + now.getDate() + ' ' + MESI_NOMI[now.getMonth()].toLowerCase();
+        controllaFasciaNotte(now);
+        aggiornaPillTurniHome();
+      }
+      if (el('modal-sistema').style.display === 'flex') aggiornaInfoVersioneUI();
     }
     setInterval(aggiornaOra, 1000);
     aggiornaOra();
+    aggiornaTimerUI();
 
+    /* ---------- VISTE ROTANTI (AUTO ON + SWIPE DITO) ---------- */
+    function mostraVistaRotante(idx) {
+      vistaAttuale = ((idx % 3) + 3) % 3;
+      for (var i = 0; i < 3; i++) el('vista-' + i).className = (i === vistaAttuale) ? 'vista-rotante attiva' : 'vista-rotante';
+      var lbl = el('lbl-vista-num');
+      if (lbl) lbl.innerText = (vistaAttuale + 1) + '/3';
+    }
+    function vaiAVistaMeteo() { pausaRotazioneFinoA = Date.now() + 25000; mostraVistaRotante(1); resetTimer(); }
+    function cambiaVistaRotante(d) { pausaRotazioneFinoA = Date.now() + 25000; mostraVistaRotante(vistaAttuale + d); resetTimer(); }
+    setInterval(function() {
+      if (!rotazioneAttiva || pannelloAperto() || Date.now() < pausaRotazioneFinoA) return;
+      mostraVistaRotante(vistaAttuale + 1);
+    }, INTERVALLO_ROTAZIONE_MS);
+
+    (function abilitaSwipeHome_() {
+      var homeEl = el('home'), startX = 0, startY = 0, attivo = false;
+      if (!homeEl) return;
+      homeEl.addEventListener('touchstart', function(ev) {
+        if (pannelloAperto() || !ev.touches || !ev.touches.length) return;
+        startX = ev.touches[0].clientX;
+        startY = ev.touches[0].clientY;
+        attivo = true;
+      }, false);
+      homeEl.addEventListener('touchend', function(ev) {
+        if (!attivo || pannelloAperto() || !ev.changedTouches || !ev.changedTouches.length) return;
+        attivo = false;
+        var dx = ev.changedTouches[0].clientX - startX;
+        var dy = ev.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          cambiaVistaRotante(dx < 0 ? 1 : -1);
+        }
+      }, false);
+    })();
+
+    /* ---------- METEO COMPLETO (FASCE + BARRA MIN-MAX + ALBA/TRAMONTO + 3 GIORNI) ---------- */
     function aggiornaMeteo() {
-      var elTemp = document.getElementById('meteo-temp');
-      var elDesc = document.getElementById('meteo-desc');
-      var icoBox = document.getElementById('meteo-icona-hero');
       if (!datiCasa) return;
-
+      var elTemp = el('meteo-temp'), elDesc = el('meteo-desc');
+      var icoBox = el('meteo-icona-hero'), icoBig = el('vista-meteo-ico-big'), cardOggi = el('card-meteo-oggi');
+      var det = datiCasa.meteoDettagli || {};
       var testo = (datiCasa.meteo && datiCasa.meteo.testo) ? datiCasa.meteo.testo : 'Parma';
       var parti = testo.split('•');
-      if (parti.length >= 2) {
-        if (elTemp) elTemp.innerText = parti[0].trim();
-        if (elDesc) elDesc.innerText = '· ' + parti.slice(1).join(' · ').trim();
+
+      if (det.tempAttuale && det.tempAttuale !== '--°C') {
+        elTemp.innerText = det.tempAttuale;
+        elDesc.innerText = '· ' + (det.condizione || 'Parma');
+      } else if (parti.length >= 2) {
+        elTemp.innerText = parti[0].replace(/^\s+|\s+$/g, '');
+        elDesc.innerText = '· ' + parti.slice(1).join(' · ').replace(/^\s+|\s+$/g, '');
       } else {
-        if (elTemp) elTemp.innerText = testo;
-        if (elDesc) elDesc.innerText = '· Parma';
+        elTemp.innerText = testo;
+        elDesc.innerText = '· Parma';
       }
 
-      var low = testo.toLowerCase();
-      if (low.indexOf('piogg') !== -1 || low.indexOf('rovesc') !== -1 || low.indexOf('tempor') !== -1 || low.indexOf('neve') !== -1) {
-        temaMeteoAttuale = 'meteo-pioggia';
-        if (icoBox) {
-          icoBox.className = 'meteo-ico-clean pioggia';
-          icoBox.innerHTML = svgIcona('pioggia', 44);
-        }
-      } else if (low.indexOf('nuvol') !== -1 || low.indexOf('nebb') !== -1 || low.indexOf('variab') !== -1) {
-        temaMeteoAttuale = 'meteo-nuvoloso';
-        if (icoBox) {
-          icoBox.className = 'meteo-ico-clean nuvola';
-          icoBox.innerHTML = svgIcona('nuvola', 44);
-        }
-      } else {
-        temaMeteoAttuale = 'meteo-sereno';
-        if (icoBox) {
-          icoBox.className = 'meteo-ico-clean';
-          icoBox.innerHTML = svgIcona('sole', 44);
-        }
+      var condOggi = det.condizione || (parti.length >= 2 ? parti[1].replace(/^\s+|\s+$/g, '') : testo);
+      var tipoOggi = tipoIconaDaTestoMeteo(condOggi || testo);
+      temaMeteoAttuale = (tipoOggi === 'pioggia') ? 'meteo-pioggia' : (tipoOggi === 'nuvola' ? 'meteo-nuvoloso' : 'meteo-sereno');
+      icoBox.className = 'meteo-ico-clean ' + (tipoOggi === 'sole' ? '' : tipoOggi);
+      icoBox.innerHTML = svgIcona(tipoOggi, 38);
+      icoBig.className = 'meteo-ico-grande ' + (tipoOggi === 'sole' ? '' : tipoOggi);
+      icoBig.innerHTML = svgIcona(tipoOggi, 46);
+      if (cardOggi) {
+        cardOggi.className = 'meteo-col-oggi ' + (tipoOggi === 'pioggia' ? 'meteo-card-pioggia' : (tipoOggi === 'nuvola' ? 'meteo-card-nuvola' : 'meteo-card-sereno'));
       }
       aggiornaClasseBody();
+
+      el('vista-meteo-temp').innerText = det.tempAttuale || '--°C';
+      el('vista-meteo-cond').innerText = condOggi || 'Parma';
+      el('vista-meteo-perc').innerText = 'Percepita: ' + (det.percepita || '--°C');
+      el('vista-meteo-sole').innerText = 'Alba ' + (det.alba || '--:--') + ' · Tramonto ' + (det.tramonto || '--:--');
+      el('vista-meteo-min').innerText = 'Min ' + (det.minOggi || '--°');
+      el('vista-meteo-max').innerText = 'Max ' + (det.maxOggi || '--°');
+      el('vista-meteo-pioggia').innerText = det.probPioggiaOggi || '--%';
+      el('vista-meteo-umidita').innerText = det.umiditaOggi || '--%';
+      el('vista-meteo-vento').innerText = det.ventoOggi || '--';
+      el('vista-meteo-consiglio').innerText = det.consiglio || 'Giornata tranquilla a Parma';
+
+      // Posizione pallino sulla barra Min-Max
+      var dot = el('barra-minmax-dot');
+      if (dot && typeof det.tempNum === 'number' && typeof det.minNum === 'number' && typeof det.maxNum === 'number' && det.maxNum > det.minNum) {
+        var pct = Math.round(((det.tempNum - det.minNum) / (det.maxNum - det.minNum)) * 100);
+        if (pct < 6) pct = 6;
+        if (pct > 94) pct = 94;
+        dot.style.left = pct + '%';
+      }
+
+      // 3 Fasce della giornata
+      var fasce = det.fasce || [];
+      var boxFasce = el('meteo-fasce-row');
+      if (boxFasce) {
+        var htmlF = '';
+        for (var f = 0; f < fasce.length; f++) {
+          var fc = fasce[f], tIco = tipoIconaDaTestoMeteo(fc.cond);
+          htmlF += '<div class="fascia-card"><div class="fascia-sx"><div class="fascia-tit">' + esc(fc.label) + ' · ' + esc(fc.ora) + '</div>' +
+                   '<div class="fascia-temp">' + esc(fc.temp) + '</div></div>' +
+                   '<span class="fascia-ico ' + (tIco === 'sole' ? '' : tIco) + '">' + svgIcona(tIco, 26) + '</span></div>';
+        }
+        boxFasce.innerHTML = htmlF || '<div class="fascia-card"><div class="fascia-sx"><div class="fascia-tit">Fasce orarie</div><div class="fascia-temp">--</div></div></div>';
+      }
+
+      // Prossimi 3 giorni
+      var giorni = det.prossimiGiorni || [];
+      var boxG = el('lista-3-giorni');
+      if (boxG) {
+        var htmlG = '';
+        for (var g = 0; g < giorni.length; g++) {
+          var gr = giorni[g], gIco = tipoIconaDaTestoMeteo(gr.cond);
+          htmlG += '<div class="riga-giorno-meteo"><div class="giorno-sx">' +
+                   '<div class="giorno-ico ' + (gIco === 'sole' ? '' : gIco) + '">' + svgIcona(gIco, 22) + '</div>' +
+                   '<div><div class="giorno-nome">' + esc(gr.giorno) + '</div><div class="giorno-cond">' + esc(gr.cond) + '</div></div></div>' +
+                   '<div class="giorno-dx"><div class="giorno-temp">' + esc(gr.min) + ' / ' + esc(gr.max) + '</div>' +
+                   '<div class="giorno-pioggia">Pioggia ' + esc(gr.pioggia) + '</div></div></div>';
+        }
+        boxG.innerHTML = htmlG || '<div class="riga-giorno-meteo"><span>Previsioni non disponibili</span></div>';
+      }
+    }
+
+    /* ---------- TASTIERA CUSTOM ---------- */
+    function costruisciTastiera(idContenitore, callback) {
+      var righe = [
+        ['1','2','3','4','5','6','7','8','9','0'],
+        ['Q','W','E','R','T','Y','U','I','O','P'],
+        ['A','S','D','F','G','H','J','K','L','!'],
+        ['Z','X','C','V','B','N','M',',','.','?','CANC'],
+        ["'", 'SPAZIO', '-']
+      ];
+      var cont = el(idContenitore);
+      cont.innerHTML = '';
+      function creaTasto(t) {
+        var b = document.createElement('button');
+        if (t === 'SPAZIO') { b.className = 'tasto-key spazio'; b.appendChild(document.createTextNode('Spazio')); }
+        else if (t === 'CANC') { b.className = 'tasto-key speciale'; b.appendChild(document.createTextNode('Canc')); }
+        else { b.className = 'tasto-key'; b.appendChild(document.createTextNode(t)); }
+        b.onclick = function() { callback(t === 'SPAZIO' ? ' ' : t); };
+        return b;
+      }
+      for (var r = 0; r < righe.length; r++) {
+        var riga = document.createElement('div');
+        riga.className = 'riga-tasti';
+        for (var k = 0; k < righe[r].length; k++) riga.appendChild(creaTasto(righe[r][k]));
+        cont.appendChild(riga);
+      }
+    }
+    function applicaTasto_(testo, t, max) {
+      if (t === 'CANC') return testo.slice(0, -1);
+      if (testo.length >= max) return testo;
+      var c = t;
+      if (t.length === 1 && t >= 'A' && t <= 'Z') {
+        var maiusc = (testo === '');
+        if (!maiusc && testo.charAt(testo.length - 1) === ' ') {
+          var prima = testo.replace(/\s+$/, '').slice(-1);
+          maiusc = (prima === '.' || prima === '!' || prima === '?');
+        }
+        c = maiusc ? t : t.toLowerCase();
+      }
+      return testo + c;
+    }
+
+    /* ---------- MESSAGGI ---------- */
+    function trovaMsg_(id) {
+      var lista = (datiCasa && datiCasa.messaggiCasa) ? datiCasa.messaggiCasa : [];
+      for (var i = 0; i < lista.length; i++) if (lista[i].id === id) return lista[i];
+      return null;
+    }
+    function aggiornaMessaggiCasaUI() {
+      var lista = (datiCasa && datiCasa.messaggiCasa) ? datiCasa.messaggiCasa : [];
+      el('btn-gestisci-msg').innerText = 'Gestisci (' + lista.length + ')';
+      var boxHome = el('griglia-msg-home');
+      if (!lista.length) {
+        boxHome.className = 'griglia-msg-home';
+        boxHome.innerHTML = '<div class="scheda-messaggio-vuota" onclick="event.stopPropagation(); apriPannello(\'pan-messaggi\')"><div style="font-size:30px;font-weight:800;margin-bottom:8px;">Nessun messaggio in bacheca</div><div style="font-size:18px;font-weight:700;color:#64748b;">Tocca qui per lasciare un avviso ai coinquilini</div></div>';
+      } else {
+        var count = Math.min(lista.length, 6);
+        boxHome.className = 'griglia-msg-home msg-count-' + count;
+        var html = '';
+        for (var i = 0; i < count; i++) {
+          var m = lista[i];
+          html += '<div class="card-msg-home" onclick="event.stopPropagation(); apriAzioniMsg(\'' + esc(m.id) + '\')">' +
+                  '<div class="card-msg-autore">' + esc(m.autore || 'Casa') + ' · ' + esc(m.ora || '') + (m.modificato ? ' · modificato' : '') + '</div>' +
+                  '<div class="card-msg-testo">' + esc(m.testo) + '</div></div>';
+        }
+        boxHome.innerHTML = html;
+      }
+      var pill = el('banner-nota-home');
+      if (lista.length > 0) { pill.innerText = 'Avviso (' + (lista[0].autore || 'Casa') + '): ' + lista[0].testo; pill.style.display = 'inline-block'; }
+      else pill.style.display = 'none';
+      renderListaGestioneMsg();
+    }
+    function aggiornaBozzaUI() {
+      var elT = el('bozza-messaggio'), inMod = !!idMsgInModifica;
+      if (bozzaMessaggio) { elT.className = 'testo-anteprima-msg'; elT.innerHTML = esc(bozzaMessaggio) + '<span class="cursore-lamp">|</span>'; }
+      else { elT.className = 'testo-anteprima-msg vuoto'; elT.innerHTML = 'Scrivi con i tasti qui sotto<span class="cursore-lamp">|</span>'; }
+      el('btn-invia-msg').innerText = inMod ? 'Conferma modifica' : 'Invia';
+      el('btn-invia-msg').className = inMod ? 'btn-invia-msg modifica' : 'btn-invia-msg';
+      el('box-anteprima-msg').className = inMod ? 'box-anteprima-msg in-modifica' : 'box-anteprima-msg';
+      el('etichetta-modifica').style.display = inMod ? 'block' : 'none';
+      el('titolo-pan-messaggi').innerText = inMod ? 'Modifica messaggio' : 'Scrivi un messaggio';
+    }
+    function premiTastoMsg(t) {
+      pausaRotazioneFinoA = Date.now() + 45000;
+      bozzaMessaggio = applicaTasto_(bozzaMessaggio, t, 120);
+      aggiornaBozzaUI(); resetTimer();
+    }
+    costruisciTastiera('tastiera-custom', premiTastoMsg);
+
+    function azionePrincipaleMsg() {
+      if (idMsgInModifica) confermaModificaMessaggio();
+      else chiediChiScrive();
+    }
+    function chiediChiScrive() {
+      var testo = bozzaMessaggio.replace(/^\s+|\s+$/g, '');
+      if (!testo) { mostraToast('Scrivi prima un messaggio!', 1800); return; }
+      var pers = (datiCasa && datiCasa.coinquiliniSpesa) ? datiCasa.coinquiliniSpesa : ['Giovanni','Elsi','Beatrice','Giulia'];
+      var html = '';
+      for (var i = 0; i < pers.length; i++) html += '<button class="btn-chi-msg-grande" onclick="inviaMessaggioConAutoreIdx(' + i + ')">' + esc(pers[i]) + '</button>';
+      el('btns-chi-msg').innerHTML = html;
+      el('modal-chi-msg').style.display = 'flex';
+      aggiornaStatoAnimazioniBody_(); resetTimer();
+    }
+    function chiudiModalChiMsg() { el('modal-chi-msg').style.display = 'none'; aggiornaStatoAnimazioniBody_(); }
+    function inviaMessaggioConAutoreIdx(i) {
+      var pers = (datiCasa && datiCasa.coinquiliniSpesa) ? datiCasa.coinquiliniSpesa : ['Giovanni','Elsi','Beatrice','Giulia'];
+      inviaMessaggioConAutore(pers[i]);
+    }
+    function inviaMessaggioConAutore(autore) {
+      var testo = bozzaMessaggio.replace(/^\s+|\s+$/g, '');
+      if (!testo) return;
+      suonaConferma('messaggio');
+      bozzaMessaggio = ''; aggiornaBozzaUI(); chiudiTutto();
+      mostraToast('Invio messaggio...', 2000);
+      ultimaAzioneRiprova = function() { inviaMessaggioConAutore(autore); };
+      operazioneInCorso = true;
+      google.script.run.withSuccessHandler(function(res) {
+        operazioneInCorso = false; ultimaAzioneRiprova = null; statoDatiTesto = 'Fogli sincronizzati'; datiCasa = res;
+        aggiornaMessaggiCasaUI(); aggiornaWifiUI_(); mostraToast('Messaggio inviato (' + autore + ')!', 2200); gestisciVersione(res);
+      }).withFailureHandler(function() {
+        operazioneInCorso = false; statoDatiTesto = 'Errore rete'; aggiornaWifiUI_(); mostraToast('Connessione lenta o interrotta', 4500, true);
+      }).aggiungiMessaggioCasa(testo, autore);
+    }
+    function confermaModificaMessaggio() {
+      var testo = bozzaMessaggio.replace(/^\s+|\s+$/g, ''), id = idMsgInModifica;
+      if (!testo) { mostraToast('Il messaggio non può essere vuoto!', 1800); return; }
+      suonaConferma('messaggio');
+      bozzaMessaggio = ''; idMsgInModifica = null; aggiornaBozzaUI(); chiudiTutto();
+      mostraToast('Salvo la modifica...', 2000);
+      ultimaAzioneRiprova = function() {
+        operazioneInCorso = true;
+        google.script.run.withSuccessHandler(function(res) {
+          operazioneInCorso = false; ultimaAzioneRiprova = null; statoDatiTesto = 'Fogli sincronizzati'; datiCasa = res;
+          aggiornaMessaggiCasaUI(); aggiornaWifiUI_(); mostraToast('Messaggio modificato!', 2200); gestisciVersione(res);
+        }).withFailureHandler(function() {
+          operazioneInCorso = false; statoDatiTesto = 'Errore rete'; aggiornaWifiUI_(); mostraToast('Errore di rete sulla modifica', 4500, true);
+        }).modificaMessaggioCasa(id, testo);
+      };
+      ultimaAzioneRiprova();
+    }
+
+    function apriAzioniMsg(id) {
+      var m = trovaMsg_(id);
+      if (!m) return;
+      pausaRotazioneFinoA = Date.now() + 45000; idMsgAzione = id;
+      el('azioni-msg-titolo').innerText = 'Messaggio di ' + (m.autore || 'Casa');
+      el('azioni-msg-testo').innerText = m.testo;
+      el('modal-azioni-msg').style.display = 'flex';
+      aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); resetTimer();
+    }
+    function chiudiModalAzioniMsg() { idMsgAzione = null; el('modal-azioni-msg').style.display = 'none'; aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); applicaAggiornamentoSePronto(); }
+    function modificaMsgSelezionato() {
+      var m = trovaMsg_(idMsgAzione);
+      if (!m) { chiudiModalAzioniMsg(); return; }
+      var id = m.id, testo = String(m.testo || '');
+      apriPannello('pan-messaggi'); idMsgInModifica = id; bozzaMessaggio = testo; aggiornaBozzaUI();
+    }
+    function cancellaMsgSelezionato() { if (idMsgAzione) eliminaMessaggioId(idMsgAzione); }
+
+    function apriModalGestisciMsg() { renderListaGestioneMsg(); el('modal-gestisci-msg').style.display = 'flex'; aggiornaStatoAnimazioniBody_(); resetTimer(); }
+    function chiudiModalGestisciMsg() { el('modal-gestisci-msg').style.display = 'none'; aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); }
+    function renderListaGestioneMsg() {
+      var lista = (datiCasa && datiCasa.messaggiCasa) ? datiCasa.messaggiCasa : [];
+      var box = el('lista-msg-gestione');
+      if (!lista.length) { box.innerHTML = '<div class="riga-gestione"><span class="testo">Nessun messaggio attivo</span></div>'; return; }
+      var html = '';
+      for (var i = 0; i < lista.length; i++) {
+        var m = lista[i];
+        html += '<div class="riga-gestione"><span class="testo"><strong>' + esc(m.autore) + ':</strong> ' + esc(m.testo) + '</span>' +
+                '<button class="btn-del-msg" onclick="eliminaMessaggioId(\'' + esc(m.id) + '\')">Elimina</button></div>';
+      }
+      box.innerHTML = html;
+    }
+    function eliminaMessaggioId(idMsg) {
+      if (operazioneInCorso) { mostraToast('Operazione già in corso...', 1500); return; }
+      var lista = (datiCasa && datiCasa.messaggiCasa) ? datiCasa.messaggiCasa : [];
+      var nuova = [];
+      for (var i = 0; i < lista.length; i++) if (lista[i].id !== idMsg) nuova.push(lista[i]);
+      if (datiCasa) datiCasa.messaggiCasa = nuova;
+      aggiornaMessaggiCasaUI();
+      if (nuova.length === 0) chiudiModalGestisciMsg();
+      chiudiModalAzioniMsg();
+      mostraToast('Elimino...', 1500);
+      ultimaAzioneRiprova = function() { caricaDati(true); };
+      operazioneInCorso = true;
+      google.script.run.withSuccessHandler(function(res) {
+        operazioneInCorso = false; ultimaAzioneRiprova = null; statoDatiTesto = 'Fogli sincronizzati'; datiCasa = res;
+        aggiornaMessaggiCasaUI(); aggiornaWifiUI_(); mostraToast('Messaggio eliminato!', 1800); gestisciVersione(res);
+      }).withFailureHandler(function() {
+        operazioneInCorso = false; statoDatiTesto = 'Errore rete'; aggiornaWifiUI_(); mostraToast('Errore di rete, ricarico dati', 4500, true);
+      }).eliminaMessaggioCasa(idMsg);
+      resetTimer();
     }
 
     if (navigator.getBattery) {
       navigator.getBattery().then(function(batt) {
-        function aggiornaBatt() {
-          var perc = Math.round(batt.level * 100);
-          statoBatteriaTesto = perc + '%' + (batt.charging ? ' (in carica)' : '');
-          aggiornaInfoVersioneUI();
-          var box = document.getElementById('batteria-alert');
-          if (perc <= 20 && !batt.charging) {
-            box.className = 'batt-bassa';
-            box.innerText = 'Batteria al ' + perc + '% — Mettimi in carica';
-            box.style.display = 'inline-block';
-          } else if (perc >= 80 && batt.charging) {
-            box.className = 'batt-alta';
-            box.innerText = 'Batteria al ' + perc + '% — Puoi staccare il cavo';
-            box.style.display = 'inline-block';
-          } else {
-            box.style.display = 'none';
-          }
+        function agg() {
+          var p = Math.round(batt.level * 100);
+          statoBatteriaTesto = p + '%';
+          statoBatteriaSub = batt.charging ? 'In carica da cavo/base' : (p < 30 ? 'Batteria bassa' : 'Su batteria');
+          var box = el('batteria-alert');
+          if (p < 30 && !batt.charging) { box.className = 'batt-bassa'; box.innerText = 'Ehi, mi carichi? (' + p + '%)'; box.style.display = 'inline-block'; }
+          else box.style.display = 'none';
+          if (el('modal-sistema').style.display === 'flex') aggiornaInfoVersioneUI();
         }
-        aggiornaBatt();
-        batt.addEventListener('levelchange', aggiornaBatt);
-        batt.addEventListener('chargingchange', aggiornaBatt);
+        agg();
+        batt.addEventListener('levelchange', agg);
+        batt.addEventListener('chargingchange', agg);
       });
     }
 
+    /* ---------- CARICAMENTO DATI ---------- */
     function aggiornaPillTurniHome() {
-      var pill = document.getElementById('pill-turni-home');
-      if (!pill) return;
-      if (!datiCasa || !datiCasa.turni) {
-        pill.style.display = 'none';
-        return;
-      }
-      var now = new Date();
-      var giorno = now.getDay();
-      var ora = now.getHours();
-      var èWeekend = (giorno === 4 && ora >= 18) || giorno === 5 || giorno === 6 || giorno === 0;
-
-      if (!èWeekend) {
-        pill.style.display = 'none';
-        return;
-      }
-
+      var pill = el('pill-turni-home');
+      if (!datiCasa || !datiCasa.turni) { pill.style.display = 'none'; return; }
+      var now = new Date(), g = now.getDay(), o = now.getHours();
+      if (!((g === 4 && o >= 18) || g === 5 || g === 6 || g === 0)) { pill.style.display = 'none'; return; }
       var daFare = 0;
-      for (var i = 0; i < datiCasa.turni.length; i++) {
-        if (!datiCasa.turni[i].fatto) daFare++;
-      }
-
-      if (daFare > 0) {
-        pill.innerText = daFare === 1
-          ? '1 turno pulizie da confermare'
-          : (daFare + ' turni pulizie da confermare');
-        pill.style.display = 'inline-block';
-      } else {
-        pill.style.display = 'none';
-      }
+      for (var i = 0; i < datiCasa.turni.length; i++) if (!datiCasa.turni[i].fatto) daFare++;
+      if (daFare > 0) { pill.innerText = daFare === 1 ? '1 turno pulizie da fare' : (daFare + ' turni pulizie da fare'); pill.style.display = 'inline-block'; }
+      else pill.style.display = 'none';
     }
-
-    function apriDashboardSistema() {
-      aggiornaInfoVersioneUI();
-      document.getElementById('modal-sistema').style.display = 'flex';
-      notificaStatoSchermata();
-      resetTimer();
-    }
-
-    function chiudiDashboardSistema() {
-      document.getElementById('modal-sistema').style.display = 'none';
-      notificaStatoSchermata();
-      applicaAggiornamentoSePronto();
-    }
-
-    function applicaAggiornamentoSePronto() {
-      if (!aggiornamentoInCoda) return;
-      if (operazioneInCorso || èPannelloAperto()) {
-        impostaAloneAggiornamento(true, 'Nuova versione pronta — attendo fine operazione');
-        return;
-      }
-      clearTimeout(timerRiavvio);
-      impostaAloneAggiornamento(true, 'Nuova versione disponibile — riavvio (o tocca qui)');
-      timerRiavvio = setTimeout(function() {
-        if (!operazioneInCorso && !èPannelloAperto()) {
-          if (èDentroWrapperEsterno()) {
-            inviaMessaggioWrapper('RICARICA_BACHECA');
-          } else {
-            try {
-              window.open(URL_APP_EXEC, '_top');
-            } catch (e2) {}
-          }
-        }
-      }, 2200);
-    }
-
-    function gestisciVersione(res) {
-      if (!res) return;
-      if (res.urlApp) {
-        aggiornaLinkExec(res.urlApp);
-      }
-      if (!res.versione) return;
-      if (!versioneCorrente) {
-        versioneCorrente = res.versione;
-        aggiornaInfoVersioneUI();
-        return;
-      }
-      if (res.versione !== versioneCorrente) {
-        if (versioneAvvisata !== res.versione) {
-          versioneAvvisata = res.versione;
-          impostaAloneAggiornamento(true, 'Qualcuno sta aggiornando la pagina');
-        }
-        applicaAggiornamentoSePronto();
-      } else {
-        aggiornaInfoVersioneUI();
-      }
-    }
-
-    function èPannelloAperto() {
-      var panPul = document.getElementById('pan-pulizie').style.display === 'flex';
-      var panSpe = document.getElementById('pan-spesa').style.display === 'flex';
-      var panCron = document.getElementById('pan-cronologia').style.display === 'flex';
-      var modSpe = document.getElementById('modal-spesa').style.display === 'flex';
-      var modSis = document.getElementById('modal-sistema').style.display === 'flex';
-      return panPul || panSpe || panCron || modSpe || modSis;
-    }
-
     function caricaDati(forza) {
-      if (!forza && (operazioneInCorso || èPannelloAperto())) {
-        return;
-      }
-      if (operazioneInCorso) return;
+      if ((!forza && (operazioneInCorso || pannelloAperto())) || operazioneInCorso) return;
       operazioneInCorso = true;
+      ultimaAzioneRiprova = function() { caricaDati(true); };
       google.script.run.withSuccessHandler(function(res) {
-        operazioneInCorso = false;
-        datiCasa = res;
-        timestampUltimoAgg = Date.now();
-        timestampProssimoAgg = Date.now() + INTERVALLO_ORARIO_MS;
-        aggiornaMeteo();
-        aggiornaPillTurniHome();
-        renderTurni();
-        renderSpesaOrizzontale();
-        if (document.getElementById('pan-cronologia').style.display === 'flex') {
-          riempiContenutoCronologia();
-        }
-        gestisciVersione(res);
-        notificaStatoSchermata();
+        operazioneInCorso = false; ultimaAzioneRiprova = null; statoDatiTesto = 'Fogli sincronizzati'; datiCasa = res;
+        timestampUltimoAgg = Date.now(); timestampProssimoAgg = Date.now() + INTERVALLO_ORARIO_MS;
+        aggiornaMeteo(); aggiornaPillTurniHome(); aggiornaMessaggiCasaUI(); renderTurni(); renderSpesaOrizzontale(); aggiornaWifiUI_();
+        if (el('pan-cronologia').style.display === 'flex') riempiContenutoCronologia();
+        if (el('pan-crono-pulizie').style.display === 'flex') riempiCronologiaPulizie();
+        gestisciVersione(res); notificaStatoSchermata();
       }).withFailureHandler(function() {
-        operazioneInCorso = false;
+        operazioneInCorso = false; statoDatiTesto = 'Errore rete'; aggiornaWifiUI_();
+        mostraToast('Impossibile aggiornare i dati', 4500, true);
         applicaAggiornamentoSePronto();
       }).getDatiBacheca();
     }
-
     function controllaNuovoDeploymentOrario() {
-      timestampUltimoAgg = Date.now();
-      timestampProssimoAgg = Date.now() + INTERVALLO_ORARIO_MS;
-      aggiornaInfoVersioneUI();
+      timestampUltimoAgg = Date.now(); timestampProssimoAgg = Date.now() + INTERVALLO_ORARIO_MS; aggiornaInfoVersioneUI();
       if (operazioneInCorso) return;
       google.script.run.withSuccessHandler(function(res) {
         if (!res) return;
-        datiCasa = res;
-        aggiornaMeteo();
-        aggiornaPillTurniHome();
+        statoDatiTesto = 'Fogli sincronizzati';
+        if (!pannelloAperto() && !operazioneInCorso) {
+          datiCasa = res; aggiornaMeteo(); aggiornaPillTurniHome(); aggiornaMessaggiCasaUI(); renderTurni(); renderSpesaOrizzontale();
+        }
+        aggiornaWifiUI_();
         gestisciVersione(res);
       }).getDatiBacheca();
     }
 
-    function renderTurni() {
-      if (!datiCasa || !datiCasa.turni) return;
-      var html = '';
-      for (var i = 0; i < datiCasa.turni.length; i++) {
-        var t = datiCasa.turni[i];
-        var clsTema = temaTurnoClasse(t.blocco);
-        var pillHtml = t.fatto
-          ? '<span class="pill-stato pill-fatto">Convalidato</span>'
-          : '<span class="pill-stato pill-attesa">In attesa</span>';
+    /* ---------- TURNI PULIZIE + SETTIMANA DAL/AL + LETTURA CRONOLOGIA ---------- */
+    function etichettaSettimanaCorrente_() {
+      var d = new Date(), diff = (d.getDay() + 6) % 7;
+      var lun = new Date(d.getFullYear(), d.getMonth(), d.getDate() - diff);
+      var dom = new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + 6);
+      return 'Dal ' + due(lun.getDate()) + '/' + due(lun.getMonth() + 1) + ' al ' + due(dom.getDate()) + '/' + due(dom.getMonth() + 1);
+    }
 
-        var statoDettaglio = t.fatto
-          ? ('Fatto da <strong>' + t.eseguitoDa + '</strong>' + (t.dataFatto ? ' · ' + t.dataFatto : ''))
-          : 'Da confermare';
+    function calcolaRecuperiDaCronologia_() {
+      var log = (datiCasa && datiCasa.cronologiaPulizie) ? datiCasa.cronologiaPulizie : [];
+      var turni = (datiCasa && datiCasa.turni) ? datiCasa.turni : [];
+      var recuperoPerPersona = {};
+      var stanzePerPersona = {};
 
-        var azHtml = '';
-        if (turnoApertoInline === t.blocco) {
-          if (!sostitutoInline) {
-            azHtml =
-              '<div class="az-rapida-box">' +
-              '<div class="az-rapida-titolo">Sei <strong>' + t.assegnato + '</strong>?</div>' +
-              '<div class="az-rapida-btns">' +
-              '<button class="btn-mini-ok" onclick="salvaTurnoDiretto(\'' + t.blocco.replace(/'/g, "\\'") + '\', \'' + t.assegnato.replace(/'/g, "\\'") + '\', true)">Sì</button>' +
-              '<button class="btn-mini-alt" onclick="attivaSostitutoInline()">No</button>' +
-              '</div>' +
-              '<button class="btn-mini-annulla" onclick="chiudiTurnoInline()">Annulla</button>' +
-              '</div>';
-          } else {
-            var altriBtns = '';
-            for (var p = 0; p < datiCasa.personePulizie.length; p++) {
-              var nomeP = datiCasa.personePulizie[p];
-              if (nomeP !== t.assegnato) {
-                altriBtns += '<button class="btn-mini-alt" onclick="salvaTurnoDiretto(\'' + t.blocco.replace(/'/g, "\\'") + '\', \'' + nomeP.replace(/'/g, "\\'") + '\', false)">' + nomeP + '</button>';
+      for (var t = 0; t < turni.length; t++) {
+        if (turni[t].assegnato && turni[t].blocco) {
+          stanzePerPersona[turni[t].assegnato] = turni[t].blocco;
+        }
+      }
+
+      var perSettimana = {};
+      for (var i = 0; i < log.length; i++) {
+        var v = log[i];
+        var sk = v.settimanaChiave || 'senza_sett';
+        if (!perSettimana[sk]) perSettimana[sk] = [];
+        perSettimana[sk].push(v);
+      }
+
+      var settimane = Object.keys(perSettimana).sort();
+      if (settimane.length >= 2) {
+        var settPrecedente = settimane[settimane.length - 2];
+        var vociSett = perSettimana[settPrecedente] || [];
+        for (var k = 0; k < vociSett.length; k++) {
+          var voce = vociSett[k];
+          var chiHaFatto = voce.chi;
+          var stanzaFatta = voce.stanza;
+          if (!chiHaFatto || !stanzaFatta) continue;
+          var stanzaDiChiHaFatto = stanzePerPersona[chiHaFatto];
+          if (stanzaDiChiHaFatto && stanzaDiChiHaFatto !== stanzaFatta) {
+            for (var p in stanzePerPersona) {
+              if (stanzePerPersona[p] === stanzaFatta && p !== chiHaFatto) {
+                if (!recuperoPerPersona[p]) recuperoPerPersona[p] = [];
+                if (recuperoPerPersona[p].indexOf(stanzaFatta) === -1) recuperoPerPersona[p].push(stanzaFatta);
+                if (recuperoPerPersona[p].indexOf(stanzaDiChiHaFatto) === -1) recuperoPerPersona[p].push(stanzaDiChiHaFatto);
               }
             }
-            azHtml =
-              '<div class="az-rapida-box">' +
-              '<div class="az-rapida-titolo">Chi ha fatto al posto di ' + t.assegnato + '?</div>' +
-              '<div class="az-rapida-btns">' + altriBtns + '</div>' +
-              '<button class="btn-mini-annulla" onclick="chiudiTurnoInline()">Annulla</button>' +
-              '</div>';
+          }
+        }
+      }
+      return recuperoPerPersona;
+    }
+
+    function domandaPuliziaTurno_(nome, blocco) {
+      var b = String(blocco || '').toLowerCase();
+      if (b.indexOf('cucina') !== -1) return '<strong>' + esc(nome) + '</strong> l\'hai fatta tu?';
+      return '<strong>' + esc(nome) + '</strong> l\'hai pulito tu?';
+    }
+    function renderTurni() {
+      if (!datiCasa || !datiCasa.turni) return;
+      var recuperi = calcolaRecuperiDaCronologia_();
+      var settLabel = etichettaSettimanaCorrente_();
+      var html = '';
+      for (var i = 0; i < datiCasa.turni.length; i++) {
+        var t = datiCasa.turni[i], ok = (ultimoTurnoConfermato === t.blocco);
+        var pill = t.fatto ? '<span class="pill-stato pill-fatto">✓ Fatto</span>' : '<span class="pill-stato pill-attesa">Da fare</span>';
+        var extraRec = (recuperi[t.assegnato] && recuperi[t.assegnato].length)
+          ? ('<div class="riga-meta">Recupero da cronologia: <strong>' + esc(recuperi[t.assegnato].join(' + ')) + '</strong></div>')
+          : '';
+        var det = t.fatto
+          ? ('Pulito da <strong>' + esc(t.eseguitoDa) + '</strong>' + (t.dataFatto ? (' · ' + esc(t.dataFatto)) : ''))
+          : 'Non ancora pulito questa settimana';
+        var prec = (t.settimanaPrecedente && t.settimanaPrecedente !== 'Settimana scorsa' && t.settimanaPrecedente !== 'Nessuno') ? t.settimanaPrecedente : '—';
+        var az = '';
+        if (turnoApertoIdx === i) {
+          if (!sostitutoInline) {
+            az = '<div class="az-rapida-titolo">' + domandaPuliziaTurno_(t.assegnato, t.blocco) + '</div>' +
+                 '<div class="az-rapida-btns"><button class="btn-mini-ok" onclick="salvaTurnoSelf(' + i + ')">Sì, sono io</button>' +
+                 '<button class="btn-mini-alt" onclick="attivaSostitutoInline()">Un altro</button></div>' +
+                 '<button class="btn-mini-annulla" onclick="chiudiTurnoInline()">Annulla</button>';
+          } else {
+            var alt = '';
+            for (var p = 0; p < datiCasa.personePulizie.length; p++) {
+              if (datiCasa.personePulizie[p] !== t.assegnato) alt += '<button class="btn-mini-ok" onclick="salvaTurnoPers(' + i + ',' + p + ')">' + esc(datiCasa.personePulizie[p]) + '</button>';
+            }
+            az = '<div class="az-rapida-titolo">Chi ha pulito al posto di ' + esc(t.assegnato) + '?</div><div class="az-rapida-btns">' + alt + '</div>' +
+                 '<button class="btn-mini-annulla" onclick="chiudiTurnoInline()">Annulla</button>';
           }
         } else {
-          azHtml =
-            '<button class="btn-fatto ' + (t.fatto ? 'gia-fatto' : '') + '" onclick="apriTurnoInline(\'' + t.blocco.replace(/'/g, "\\'") + '\')">' +
-            (t.fatto ? 'Aggiorna' : 'Conferma turno') +
-            '</button>';
+          az = '<button class="btn-fatto' + (t.fatto ? ' gia-fatto' : '') + '" onclick="apriTurnoInline(' + i + ')">Conferma o modifica</button>';
         }
-
-        html += '<div class="card-turno ' + clsTema + '">' +
-                '<div class="turno-top">' +
-                '<div class="turno-titolo">' + t.blocco + '</div>' +
-                pillHtml +
-                '</div>' +
-                '<div class="assegnato-box">' +
-                '<div class="assegnato-label">QUESTA SETTIMANA</div>' +
-                '<div class="assegnato-nome">' + t.assegnato + '</div>' +
-                '</div>' +
-                '<div class="dettagli-mezzo">' +
-                '<div class="riga-meta"><span>Settimana prima</span><strong>' + t.settimanaPrecedente + '</strong></div>' +
-                '<div class="nota-convalida">' + statoDettaglio + '</div>' +
-                '</div>' +
-                azHtml +
-                '</div>';
+        html += '<div class="card-turno ' + temaTurnoClasse(t.blocco) + (ok ? ' card-confermata' : '') + '">' + (ok ? '<span class="badge-salvato-flash">✓ Salvato</span>' : '') +
+                '<div class="turno-top"><div class="turno-titolo">' + esc(t.blocco) + '</div>' + pill + '</div>' +
+                '<div class="turno-centro"><div class="assegnato-label">TOCCA A</div><div class="assegnato-nome">' + esc(t.assegnato) + '</div>' +
+                '<span class="pill-settimana-turno">' + esc(settLabel) + '</span>' +
+                '<div class="riga-meta">Turno precedente: <strong>' + esc(prec) + '</strong></div>' + extraRec + '<div class="nota-convalida">' + det + '</div></div>' + az + '</div>';
       }
-      document.getElementById('griglia-turni').innerHTML = html;
+      el('griglia-turni').innerHTML = html;
     }
-
-    function apriTurnoInline(blocco) {
-      turnoApertoInline = blocco;
-      sostitutoInline = false;
-      renderTurni();
-      resetTimer();
-    }
-
-    function attivaSostitutoInline() {
-      sostitutoInline = true;
-      renderTurni();
-      resetTimer();
-    }
-
-    function chiudiTurnoInline() {
-      turnoApertoInline = null;
-      sostitutoInline = false;
-      renderTurni();
-      applicaAggiornamentoSePronto();
-    }
-
-    function salvaTurnoDiretto(blocco, chiHaFatto, eraAssegnato) {
-      turnoApertoInline = null;
-      sostitutoInline = false;
-      mostraToast('Salvo...', 2000);
+    function apriTurnoInline(i) { turnoApertoIdx = i; sostitutoInline = false; renderTurni(); resetTimer(); }
+    function attivaSostitutoInline() { sostitutoInline = true; renderTurni(); resetTimer(); }
+    function chiudiTurnoInline() { turnoApertoIdx = -1; sostitutoInline = false; renderTurni(); applicaAggiornamentoSePronto(); }
+    function salvaTurnoSelf(i) { var t = datiCasa.turni[i]; salvaTurnoDiretto(t.blocco, t.assegnato, true); }
+    function salvaTurnoPers(i, p) { salvaTurnoDiretto(datiCasa.turni[i].blocco, datiCasa.personePulizie[p], false); }
+    function salvaTurnoDiretto(b, chi, era) {
+      suonaConferma('prodotto');
+      turnoApertoIdx = -1; sostitutoInline = false; mostraToast('Salvo...', 2000);
+      ultimaAzioneRiprova = function() { salvaTurnoDiretto(b, chi, era); };
       operazioneInCorso = true;
-
       google.script.run.withSuccessHandler(function(res) {
-        operazioneInCorso = false;
-        datiCasa = res;
-        aggiornaMeteo();
-        aggiornaPillTurniHome();
-        renderTurni();
-        mostraToast(eraAssegnato ? 'Ok, ti salvo nella lista!' : ('Ok, ti ho aggiunto (' + chiHaFatto + ') alla lista!'), 2200);
-        gestisciVersione(res);
-        applicaAggiornamentoSePronto();
+        operazioneInCorso = false; ultimaAzioneRiprova = null; statoDatiTesto = 'Fogli sincronizzati'; datiCasa = res; aggiornaMeteo(); aggiornaPillTurniHome(); aggiornaWifiUI_();
+        ultimoTurnoConfermato = b; renderTurni();
+        clearTimeout(timerFlashTurno);
+        timerFlashTurno = setTimeout(function() { ultimoTurnoConfermato = null; renderTurni(); }, 2000);
+        mostraToast(era ? 'Ok, turno segnato!' : ('Ok, segnato per ' + chi + '!'), 2200);
+        gestisciVersione(res); applicaAggiornamentoSePronto();
       }).withFailureHandler(function() {
-        operazioneInCorso = false;
-        mostraToast('Errore di salvataggio', 2200);
-        applicaAggiornamentoSePronto();
-      }).confermaTurnoPulizia(blocco, chiHaFatto);
+        operazioneInCorso = false; statoDatiTesto = 'Errore rete'; aggiornaWifiUI_(); mostraToast('Errore di rete sul salvataggio', 4500, true); renderTurni();
+      }).confermaTurnoPulizia(b, chi);
       resetTimer();
+    }
+
+    function etichettaMese_(chiave, annoOggi) {
+      if (!chiave) return 'Altre voci';
+      var p = chiave.split('-'), anno = Number(p[0]), mese = Number(p[1]);
+      return 'Mese di ' + MESI_NOMI[mese - 1] + (anno !== annoOggi ? (' ' + anno) : '');
+    }
+    function riempiCronologiaPulizie() {
+      var log = (datiCasa && datiCasa.cronologiaPulizie) ? datiCasa.cronologiaPulizie : [];
+      var box = el('crono-pulizie-storico');
+      if (!log.length) { box.innerHTML = '<div class="riga-storico"><span>Nessuna pulizia registrata</span></div>'; return; }
+      var html = '', meseCorr = null, settCorr = null, annoOggi = new Date().getFullYear();
+      for (var i = 0; i < log.length; i++) {
+        var v = log[i], mk = v.meseChiave || 'x', sk = v.settimanaChiave || 'x';
+        if (mk !== meseCorr) { meseCorr = mk; settCorr = null; html += '<div class="mese-titolo">' + esc(etichettaMese_(v.meseChiave, annoOggi)) + '</div>'; }
+        if (sk !== settCorr) { settCorr = sk; html += '<div class="sett-titolo">' + (v.settimanaEtichetta ? ('Settimana ' + esc(v.settimanaEtichetta)) : 'Data non disponibile') + '</div>'; }
+        html += '<div class="riga-storico"><span><strong>' + esc(v.chi) + '</strong> · ' + esc(v.stanza) + '</span><span class="data-crono">' + esc(v.data) + '</span></div>';
+      }
+      box.innerHTML = html;
+    }
+    function apriCronologiaPulizie() {
+      el('pan-pulizie').style.display = 'none'; riempiCronologiaPulizie(); el('pan-crono-pulizie').style.display = 'flex';
+      aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); resetTimer();
+    }
+    function tornaAPulizie() {
+      el('pan-crono-pulizie').style.display = 'none'; el('pan-pulizie').style.display = 'flex';
+      aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); resetTimer();
+    }
+
+    function aggiornaModalNuovoProdottoUI() {
+      el('box-nuovo-prodotto').className = 'modal-box modal-nuovo-prod tema-' + categoriaNuovoProdotto.toLowerCase();
+      var d = el('display-nome-prod');
+      if (nomeNuovoProd) { d.className = 'display-nome-prod'; d.innerHTML = esc(nomeNuovoProd) + '<span class="cursore-lamp">|</span>'; }
+      else { d.className = 'display-nome-prod vuoto'; d.innerHTML = 'Nome del prodotto<span class="cursore-lamp">|</span>'; }
+      var cats = ['Cucina', 'Bagno', 'Altro'];
+      for (var i = 0; i < cats.length; i++) el('cat-btn-' + cats[i]).className = (cats[i] === categoriaNuovoProdotto) ? 'btn-nome-4 attivo' : 'btn-nome-4';
+    }
+    function premiTastoNuovoProd(t) { nomeNuovoProd = applicaTasto_(nomeNuovoProd, t, 40); aggiornaModalNuovoProdottoUI(); resetTimer(); }
+    costruisciTastiera('tastiera-prodotto', premiTastoNuovoProd);
+
+    function apriModalNuovoProdotto() {
+      categoriaNuovoProdotto = 'Cucina'; nomeNuovoProd = '';
+      aggiornaModalNuovoProdottoUI(); renderListaEliminaProdotti();
+      el('modal-nuovo-prodotto').style.display = 'flex';
+      aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); resetTimer();
+    }
+    function chiudiModalNuovoProdotto() { el('modal-nuovo-prodotto').style.display = 'none'; aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); applicaAggiornamentoSePronto(); }
+    function scegliCategoriaNuovoProd(cat) { categoriaNuovoProdotto = cat; aggiornaModalNuovoProdottoUI(); resetTimer(); }
+    function confermaNuovoProdotto() {
+      var nome = nomeNuovoProd.replace(/^\s+|\s+$/g, ''), cat = categoriaNuovoProdotto;
+      if (!nome) { mostraToast('Scrivi il nome del prodotto!', 1800); return; }
+      suonaConferma('prodotto'); chiudiModalNuovoProdotto(); mostraToast('Aggiungo ' + nome + '...', 2000);
+      ultimaAzioneRiprova = function() {
+        operazioneInCorso = true;
+        google.script.run.withSuccessHandler(function(res) {
+          operazioneInCorso = false; ultimaAzioneRiprova = null; statoDatiTesto = 'Fogli sincronizzati'; datiCasa = res; renderSpesaOrizzontale(); aggiornaWifiUI_();
+          mostraToast(nome + ' aggiunto in ' + cat + '!', 2200); gestisciVersione(res);
+        }).withFailureHandler(function() {
+          operazioneInCorso = false; statoDatiTesto = 'Errore rete'; aggiornaWifiUI_(); mostraToast('Errore di rete, riprova', 4500, true);
+        }).aggiungiProdottoBacheca(nome, cat);
+      };
+      ultimaAzioneRiprova();
+    }
+
+    function renderListaEliminaProdotti() {
+      var box = el('lista-elimina-prodotti');
+      if (!box) return;
+      var lista = (datiCasa && datiCasa.prodotti) ? datiCasa.prodotti : [];
+      if (!lista.length) { box.innerHTML = '<div class="riga-gestione"><span>Nessun prodotto</span></div>'; return; }
+      var html = '';
+      for (var i = 0; i < lista.length; i++) {
+        html += '<div class="riga-gestione"><span class="testo"><strong>' + esc(lista[i].nome) + '</strong> (' + esc(lista[i].categoria || 'Altro') + ')</span>' +
+                '<button class="btn-del-msg" onclick="chiediConfermaEliminaProd(' + i + ')">Elimina</button></div>';
+      }
+      box.innerHTML = html;
+    }
+    function chiediConfermaEliminaProd(idx) {
+      var lista = (datiCasa && datiCasa.prodotti) ? datiCasa.prodotti : [];
+      if (!lista[idx]) return;
+      prodDaEliminare = lista[idx].nome;
+      el('testo-conferma-del-prod').innerText = prodDaEliminare;
+      el('modal-conferma-del-prod').style.display = 'flex';
+      aggiornaStatoAnimazioniBody_(); resetTimer();
+    }
+    function chiudiConfermaDelProd() {
+      prodDaEliminare = ''; el('modal-conferma-del-prod').style.display = 'none'; aggiornaStatoAnimazioniBody_();
+    }
+    function eseguiEliminaProdotto() {
+      var nome = prodDaEliminare;
+      if (!nome) return;
+      chiudiConfermaDelProd(); chiudiModalNuovoProdotto(); mostraToast('Elimino ' + nome + '...', 2000);
+      ultimaAzioneRiprova = function() {
+        operazioneInCorso = true;
+        google.script.run.withSuccessHandler(function(res) {
+          operazioneInCorso = false; ultimaAzioneRiprova = null; statoDatiTesto = 'Fogli sincronizzati'; datiCasa = res; renderSpesaOrizzontale(); aggiornaWifiUI_();
+          mostraToast(nome + ' eliminato!', 2200); gestisciVersione(res);
+        }).withFailureHandler(function() {
+          operazioneInCorso = false; statoDatiTesto = 'Errore rete'; aggiornaWifiUI_(); mostraToast('Errore di rete nell\'eliminazione', 4500, true);
+        }).eliminaProdottoBacheca(nome);
+      };
+      ultimaAzioneRiprova();
     }
 
     function renderSpesaOrizzontale() {
       if (!datiCasa || !datiCasa.prodotti) return;
-
-      var cucina = [];
-      var bagno = [];
-      var altro = [];
-
+      var cu = [], ba = [], al = [];
       for (var i = 0; i < datiCasa.prodotti.length; i++) {
-        var p = datiCasa.prodotti[i];
-        var itemConIndice = {
-          nome: p.nome,
-          categoria: p.categoria,
-          conteggio: p.conteggio || 0,
-          ultimo: p.ultimo,
-          ultimiTre: p.ultimiTre,
-          idx: i
-        };
-        var macro = categoriaMacro(p.categoria, p.nome);
-        if (macro === 'cucina') cucina.push(itemConIndice);
-        else if (macro === 'bagno') bagno.push(itemConIndice);
-        else altro.push(itemConIndice);
+        var p = datiCasa.prodotti[i], it = { nome: p.nome, categoria: p.categoria, conteggio: p.conteggio || 0, ultimo: p.ultimo, mancanti: p.mancanti || [], idx: i };
+        var m = categoriaMacro(p.categoria, p.nome);
+        if (m === 'cucina') cu.push(it); else if (m === 'bagno') ba.push(it); else al.push(it);
       }
-
-      var ordinaPerFrequenza = function(a, b) {
-        return (b.conteggio || 0) - (a.conteggio || 0);
-      };
-      cucina.sort(ordinaPerFrequenza);
-      bagno.sort(ordinaPerFrequenza);
-      altro.sort(ordinaPerFrequenza);
-
-      var maxCucina = cucina.length ? cucina[0].conteggio : 0;
-      var maxBagno  = bagno.length ? bagno[0].conteggio : 0;
-      var maxAltro  = altro.length ? altro[0].conteggio : 0;
-
-      document.getElementById('lista-cucina').innerHTML = renderCardsSezione(cucina, 'cucina', maxCucina);
-      document.getElementById('lista-bagno').innerHTML  = renderCardsSezione(bagno, 'bagno', maxBagno);
-      document.getElementById('lista-altro').innerHTML  = renderCardsSezione(altro, 'altro', maxAltro);
+      var ord = function(a, b) { return (b.conteggio || 0) - (a.conteggio || 0); };
+      cu.sort(ord); ba.sort(ord); al.sort(ord);
+      el('lista-cucina').innerHTML = renderCardsSezione(cu, 'cucina', cu.length ? cu[0].conteggio : 0);
+      el('lista-bagno').innerHTML = renderCardsSezione(ba, 'bagno', ba.length ? ba[0].conteggio : 0);
+      el('lista-altro').innerHTML = renderCardsSezione(al, 'altro', al.length ? al[0].conteggio : 0);
     }
-
-    function renderCardsSezione(lista, macro, maxVolte) {
-      if (!lista || lista.length === 0) {
-        return '<div class="prod-sub">Nessun prodotto</div>';
-      }
+    function renderCardsSezione(lista, macro, maxV) {
+      if (!lista || !lista.length) return '<div class="prod-sub" style="margin:0 4px 8px 4px;">Nessun prodotto</div>';
       var html = '';
       for (var i = 0; i < lista.length; i++) {
-        var p = lista[i];
-        var nVolte = p.conteggio || 0;
-        var èPiuComprato = (maxVolte > 0 && nVolte === maxVolte);
-        var sub = p.ultimo ? ('Ultima: ' + p.ultimo.chi) : 'Mai comprato';
-        var meta = nVolte + (nVolte === 1 ? ' volta' : ' volte');
-
-        html += '<button class="card-prod-quadrata" onclick="apriModalProdotto(' + p.idx + ')">' +
-                '<div class="card-top-row">' +
-                '<div class="icona-box icona-' + macro + '">' + iconaPerProdotto(p.nome, p.categoria, 25) + '</div>' +
-                (èPiuComprato ? '<span class="badge-top">TOP</span>' : '') +
-                '</div>' +
-                '<div class="prod-testi">' +
-                '<div class="prod-nome">' + p.nome + '</div>' +
-                '<div class="prod-sub">' + sub + '</div>' +
-                '<div class="prod-meta">' + meta + '</div>' +
-                '</div></button>';
+        var p = lista[i], nv = p.conteggio || 0, top = (maxV > 0 && nv === maxV), ok = (ultimoProdottoConfermato === p.nome);
+        var testoSub = (p.mancanti && p.mancanti.length)
+          ? ('Manca a: ' + esc(p.mancanti.join(', ')))
+          : (p.ultimo ? ('Ultima: ' + esc(p.ultimo.chi)) : 'Mai comprato');
+        html += '<button class="card-prod-quadrata' + (ok ? ' card-confermata' : '') + '" onclick="apriModalProdotto(' + p.idx + ')">' + (ok ? '<span class="badge-salvato-flash">✓ Salvato</span>' : '') +
+                '<div class="card-top-row"><div class="icona-box icona-' + macro + '">' + iconaPerProdotto(p.nome, p.categoria, 25) + '</div>' + ((top && !ok) ? '<span class="badge-top">TOP</span>' : '') + '</div>' +
+                '<div class="prod-testi"><div class="prod-nome">' + esc(p.nome) + '</div><div class="prod-sub">' + testoSub + '</div><div class="prod-meta">' + nv + (nv === 1 ? ' volta' : ' volte') + '</div></div></button>';
       }
       return html;
     }
-
-    function apriModalProdotto(indice) {
-      if (!datiCasa || !datiCasa.prodotti || !datiCasa.prodotti[indice]) return;
-      prodottoSelezionato = datiCasa.prodotti[indice];
-      renderContenutoModalProdotto();
-      document.getElementById('modal-spesa').style.display = 'flex';
-      notificaStatoSchermata();
-      resetTimer();
+    function apriModalProdotto(idx) {
+      if (!datiCasa || !datiCasa.prodotti || !datiCasa.prodotti[idx]) return;
+      prodottoSelezionato = datiCasa.prodotti[idx]; renderContenutoModalProdotto();
+      el('modal-spesa').style.display = 'flex'; aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); resetTimer();
     }
-
     function renderContenutoModalProdotto() {
-      if (!prodottoSelezionato || !datiCasa) return;
-      var p = prodottoSelezionato;
-      var macro = categoriaMacro(p.categoria, p.nome);
-      var ultimi = p.ultimiTre || [];
-      var righeStorico = '';
-
-      if (ultimi.length === 0) {
-        righeStorico = '<div class="riga-storico"><span>Nessun acquisto ancora</span><span>—</span></div>';
-      } else {
-        for (var i = 0; i < ultimi.length; i++) {
-          var u = ultimi[i];
-          righeStorico += '<div class="riga-storico">' +
-                          '<span><strong>' + (u.chi || '—') + '</strong></span>' +
-                          '<span>' + (u.data || '') + '</span>' +
-                          '</div>';
-        }
-      }
-
-      var persone = datiCasa.coinquiliniSpesa || ['Giovanni', 'Elsi', 'Beatrice', 'Giulia'];
-      var btnsNomi = '';
-      for (var j = 0; j < persone.length; j++) {
-        var nome = persone[j];
-        var cls = (nome === personaSpesa) ? 'btn-nome-4 attivo' : 'btn-nome-4';
-        btnsNomi += '<button class="' + cls + '" onclick="scegliNomeProdotto(\'' + nome + '\')">' + nome + '</button>';
-      }
-
-      var totaleVolte = p.conteggio || 0;
-      var box = document.getElementById('modal-spesa-box');
-      box.className = 'modal-box tema-' + macro;
-      box.innerHTML =
-        '<div class="modal-head-prod">' +
-        '<div class="icona-box-grande icona-' + macro + '">' + iconaPerProdotto(p.nome, p.categoria, 30) + '</div>' +
-        '<h3 class="modal-titolo">' + p.nome + ' (' + totaleVolte + ' ' + (totaleVolte === 1 ? 'volta' : 'volte') + ')</h3>' +
-        '</div>' +
-        '<div class="storico-box">' +
-        '<div class="storico-titolo">Chi l\'ha comprato le ultime 3 volte</div>' +
-        righeStorico +
-        '</div>' +
-        '<div class="domanda-chi">Chi sei?</div>' +
-        '<div class="griglia-quattro-nomi">' + btnsNomi + '</div>' +
-        '<button class="btn-ok-conferma" onclick="confermaAcquistoConOk()">Ok</button>' +
-        '<button class="btn-annulla-mod" onclick="chiudiModalSpesa()">Annulla</button>';
+      var p = prodottoSelezionato, m = categoriaMacro(p.categoria, p.nome), ult = p.ultimiTre || [], righe = '';
+      if (!ult.length) righe = '<div class="riga-storico"><span>Nessun acquisto ancora</span><span>—</span></div>';
+      else for (var i = 0; i < ult.length; i++) righe += '<div class="riga-storico"><span><strong>' + esc(ult[i].chi || '—') + '</strong></span><span class="data-crono">' + esc(ult[i].data || '') + '</span></div>';
+      var pers = datiCasa.coinquiliniSpesa || ['Giovanni','Elsi','Beatrice','Giulia'], btns = '';
+      for (var j = 0; j < pers.length; j++) btns += '<button class="btn-nome-4' + (pers[j] === personaSpesa ? ' attivo' : '') + '" onclick="scegliNomeProdotto(' + j + ')">' + esc(pers[j]) + '</button>';
+      var tv = p.conteggio || 0, box = el('modal-spesa-box');
+      box.className = 'modal-box tema-' + m;
+      box.innerHTML = '<button class="modal-top-back" onclick="chiudiModalSpesa()">←</button>' +
+        '<div class="modal-head-prod"><div class="icona-box-grande icona-' + m + '">' + iconaPerProdotto(p.nome, p.categoria, 30) + '</div><h3 class="modal-titolo">' + esc(p.nome) + ' (' + tv + (tv === 1 ? ' volta' : ' volte') + ')</h3></div>' +
+        '<div class="storico-box"><div class="storico-titolo">Chi l\'ha comprato le ultime 3 volte</div>' + righe + '</div>' +
+        '<div class="domanda-chi">Chi sei?</div><div class="griglia-quattro-nomi">' + btns + '</div>' +
+        '<button class="btn-ok-conferma" onclick="confermaAcquistoConOk()">Conferma</button>';
     }
-
-    function scegliNomeProdotto(nome) {
-      personaSpesa = nome;
-      renderContenutoModalProdotto();
-      resetTimer();
+    function scegliNomeProdotto(j) {
+      var pers = datiCasa.coinquiliniSpesa || ['Giovanni','Elsi','Beatrice','Giulia'];
+      personaSpesa = pers[j]; renderContenutoModalProdotto(); resetTimer();
     }
-
     function confermaAcquistoConOk() {
       if (!prodottoSelezionato) return;
-      var nomeProd = prodottoSelezionato.nome;
-      var chi = personaSpesa;
-      chiudiModalSpesa();
-      mostraToast('Salvo sul foglio...', 2000);
-      operazioneInCorso = true;
-
-      google.script.run.withSuccessHandler(function(res) {
-        operazioneInCorso = false;
-        datiCasa = res;
-        renderSpesaOrizzontale();
-        mostraToast(nomeProd + ' salvato (' + chi + ')', 2200);
-        gestisciVersione(res);
-        applicaAggiornamentoSePronto();
-      }).withFailureHandler(function() {
-        operazioneInCorso = false;
-        mostraToast('Errore di salvataggio', 2200);
-        applicaAggiornamentoSePronto();
-      }).registraAcquisto(nomeProd, chi);
-      resetTimer();
+      suonaConferma('prodotto');
+      var np = prodottoSelezionato.nome, chi = personaSpesa;
+      chiudiModalSpesa(); mostraToast('Salvo sul foglio...', 2000);
+      ultimaAzioneRiprova = function() {
+        operazioneInCorso = true;
+        google.script.run.withSuccessHandler(function(res) {
+          operazioneInCorso = false; ultimaAzioneRiprova = null; statoDatiTesto = 'Fogli sincronizzati'; datiCasa = res;
+          ultimoProdottoConfermato = np; renderSpesaOrizzontale(); aggiornaWifiUI_();
+          clearTimeout(timerFlashProdotto);
+          timerFlashProdotto = setTimeout(function() { ultimoProdottoConfermato = null; renderSpesaOrizzontale(); }, 2000);
+          mostraToast(np + ' salvato (' + chi + ')', 2200); gestisciVersione(res); applicaAggiornamentoSePronto();
+        }).withFailureHandler(function() {
+          operazioneInCorso = false; statoDatiTesto = 'Errore rete'; aggiornaWifiUI_(); mostraToast('Errore di rete, riprova', 4500, true);
+        }).registraAcquisto(np, chi);
+      };
+      ultimaAzioneRiprova(); resetTimer();
     }
-
-    function chiudiModalSpesa() {
-      prodottoSelezionato = null;
-      document.getElementById('modal-spesa').style.display = 'none';
-      notificaStatoSchermata();
-      applicaAggiornamentoSePronto();
-    }
+    function chiudiModalSpesa() { prodottoSelezionato = null; el('modal-spesa').style.display = 'none'; aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); applicaAggiornamentoSePronto(); }
 
     function riempiContenutoCronologia() {
-      if (!datiCasa) return;
-      var conteggi = datiCasa.riepilogoConteggi || [];
-      var righeCont = '';
-      for (var i = 0; i < conteggi.length; i++) {
-        var c = conteggi[i];
-        var v = c.conteggio || 0;
-        righeCont += '<div class="riga-storico">' +
-                     '<span><strong>' + c.nome + '</strong></span>' +
-                     '<span><strong>' + v + '</strong> ' + (v === 1 ? 'volta' : 'volte') + '</span>' +
-                     '</div>';
-      }
-
-      var rec = datiCasa.cronologiaRecente || [];
-      var righeRec = '';
-      for (var r = 0; r < rec.length; r++) {
-        var item = rec[r];
-        righeRec += '<div class="riga-storico">' +
-                    '<span><strong>' + item.prodotto + '</strong> · ' + item.chi + '</span>' +
-                    '<span>' + (item.data || '') + '</span>' +
-                    '</div>';
-      }
-
-      document.getElementById('crono-conteggi').innerHTML = righeCont || '<div class="riga-storico"><span>Nessun dato</span><span>0</span></div>';
-      document.getElementById('crono-recenti').innerHTML = righeRec || '<div class="riga-storico"><span>Nessun acquisto</span><span>—</span></div>';
+      var cont = datiCasa.riepilogoConteggi || [], rc = '';
+      for (var i = 0; i < cont.length; i++) rc += '<div class="riga-storico"><span><strong>' + esc(cont[i].nome) + '</strong></span><span><strong>' + (cont[i].conteggio || 0) + '</strong> ' + ((cont[i].conteggio || 0) === 1 ? 'volta' : 'volte') + '</span></div>';
+      var rec = datiCasa.cronologiaRecente || [], rr = '';
+      for (var r = 0; r < rec.length; r++) rr += '<div class="riga-storico"><span><strong>' + esc(rec[r].prodotto) + '</strong> · ' + esc(rec[r].chi) + '</span><span class="data-crono">' + esc(rec[r].data || '') + '</span></div>';
+      el('crono-conteggi').innerHTML = rc || '<div class="riga-storico"><span>Nessun dato</span><span>0</span></div>';
+      el('crono-recenti').innerHTML = rr || '<div class="riga-storico"><span>Nessun acquisto</span><span>—</span></div>';
     }
-
     function apriCronologia() {
-      if (!datiCasa) return;
-      prodottoSelezionato = null;
-      document.getElementById('modal-spesa').style.display = 'none';
-      document.getElementById('pan-spesa').style.display = 'none';
-      riempiContenutoCronologia();
-      document.getElementById('pan-cronologia').style.display = 'flex';
-      notificaStatoSchermata();
-      resetTimer();
+      prodottoSelezionato = null; el('modal-spesa').style.display = 'none'; el('pan-spesa').style.display = 'none';
+      riempiContenutoCronologia(); el('pan-cronologia').style.display = 'flex';
+      aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); resetTimer();
     }
+    function tornaASpesa() { el('pan-cronologia').style.display = 'none'; el('pan-spesa').style.display = 'flex'; aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); resetTimer(); }
 
-    function tornaASpesa() {
-      document.getElementById('pan-cronologia').style.display = 'none';
-      document.getElementById('pan-spesa').style.display = 'flex';
-      notificaStatoSchermata();
-      resetTimer();
-    }
-
-    function mostraToast(msg, durata) {
+    function mostraToast(msg, dur, mostraRiprova) {
       clearTimeout(timerToast);
-      var t = document.getElementById('toast');
-      t.innerText = msg;
-      t.style.display = 'block';
-      timerToast = setTimeout(function() { t.style.display = 'none'; }, durata || 2200);
+      el('toast-testo').innerText = msg;
+      el('toast-btn-riprova').style.display = (mostraRiprova && ultimaAzioneRiprova) ? 'inline-block' : 'none';
+      el('toast').style.display = 'block';
+      timerToast = setTimeout(function() { el('toast').style.display = 'none'; }, dur || 2200);
     }
-
+    function riprovaUltimaOperazione() {
+      el('toast').style.display = 'none';
+      if (typeof ultimaAzioneRiprova === 'function') ultimaAzioneRiprova();
+    }
     function apriPannello(id) {
-      turnoApertoInline = null;
-      sostitutoInline = false;
-      prodottoSelezionato = null;
-      document.getElementById('modal-sistema').style.display = 'none';
-      document.getElementById('modal-spesa').style.display = 'none';
-      document.getElementById('pan-cronologia').style.display = 'none';
-      document.getElementById('pan-pulizie').style.display = 'none';
-      document.getElementById('pan-spesa').style.display = 'none';
-      document.getElementById(id).style.display = 'flex';
-      notificaStatoSchermata();
-      caricaDati(true);
+      pausaRotazioneFinoA = Date.now() + 45000;
+      turnoApertoIdx = -1; sostitutoInline = false; prodottoSelezionato = null; idMsgAzione = null; prodDaEliminare = '';
+      for (var i = 0; i < LISTA_LAYER.length; i++) el(LISTA_LAYER[i]).style.display = 'none';
+      if (id === 'pan-messaggi') aggiornaBozzaUI();
+      if (id === 'pan-timer') aggiornaTimerUI();
+      el(id).style.display = 'flex';
+      aggiornaStatoAnimazioniBody_(); notificaStatoSchermata();
+      if (id !== 'pan-timer') caricaDati(true);
       resetTimer();
     }
-
     function chiudiTutto() {
-      turnoApertoInline = null;
-      sostitutoInline = false;
-      prodottoSelezionato = null;
-      document.getElementById('modal-sistema').style.display = 'none';
-      document.getElementById('modal-spesa').style.display = 'none';
-      document.getElementById('pan-cronologia').style.display = 'none';
-      document.getElementById('pan-pulizie').style.display = 'none';
-      document.getElementById('pan-spesa').style.display = 'none';
-      notificaStatoSchermata();
-      applicaAggiornamentoSePronto();
+      turnoApertoIdx = -1; sostitutoInline = false; prodottoSelezionato = null; idMsgAzione = null; prodDaEliminare = '';
+      if (idMsgInModifica) { idMsgInModifica = null; bozzaMessaggio = ''; aggiornaBozzaUI(); }
+      for (var i = 0; i < LISTA_LAYER.length; i++) el(LISTA_LAYER[i]).style.display = 'none';
+      aggiornaStatoAnimazioniBody_(); notificaStatoSchermata(); applicaAggiornamentoSePronto();
     }
-
+    function registraAttivitaUtente() {
+      sbloccaAudio_();
+      pausaRotazioneFinoA = Date.now() + 20000;
+      resetTimer();
+    }
     function resetTimer() {
       clearTimeout(timerInattivita);
+      if (timerInSuono) return;
       timerInattivita = setTimeout(chiudiTutto, 30000);
     }
 
+    aggiornaBozzaUI();
+    aggiornaModalNuovoProdottoUI();
+    aggiornaStatoAnimazioniBody_();
     notificaStatoSchermata();
     caricaDati(true);
     setInterval(controllaNuovoDeploymentOrario, INTERVALLO_ORARIO_MS);
